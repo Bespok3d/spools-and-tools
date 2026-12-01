@@ -7,14 +7,34 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import toolsSnapIn, {
-  afcLanes, barIsOpen, ejectOffReason, filamentLine, offeredActions, spoolAddedMessage,
-  spoolColours, spoolLabel, stripeBackground, toolLabel, toolTooltip
+  afcLanes, afcMenuParts, barIsOpen, ejectOffReason, filamentLine, findLaneBody, headerActions,
+  offeredActions, spoolAddedMessage, spoolColours, spoolLabel, spoolOffReason, stripeBackground, toolChange,
+  toolChangeOffReason, toolLabel, toolTooltip
 } from '../files/ui-modules/u1-tools.mjs'
 
 const SPOOLMAN_COMMANDS = { SH_ADD_SPOOL_FROM_TAG: {}, SH_APPLY_TAG_TO_SPOOL: {}, SH_BIND_CARD_UID: {} }
+const SPOOLMAN_HEADER_COMMANDS = { SH_CLEAR_ALL_SPOOLS: {}, SH_DETECT_SPOOLS: {}, SH_CLEAR_ACTIVE_SPOOL: {} }
+
+// A stand-in for a Vue component constructor: its options, and extend merging more options in.
+function fakeConstructor (options) {
+  function FakeComponent () {}
+  FakeComponent.options = options
+  FakeComponent.extend = extension => fakeConstructor({ ...options, ...extension })
+  return FakeComponent
+}
+
+// The AFC tile as both UIs draw it: one root vnode whose header slot holds the menu parts.
+function afcTileDrawing (slotName, menuParts) {
+  const slotVnodes = [{ componentOptions: { Ctor: menuParts[0] } }, { text: ' ' }, { componentOptions: { Ctor: menuParts[1] } }]
+  return { tag: 'afc-card', data: { scopedSlots: { [slotName]: () => slotVnodes } } }
+}
+
+function laneBodyFor (laneName, clickedLanes) {
+  return { name: laneName, onFilamentClick: () => clickedLanes.push(laneName), $children: [] }
+}
 
 function laneObject (laneName, toolNumber, fields) {
-  return { name: laneName, lane: toolNumber, spool_id: null, filament_name: '', material: 'NONE', color: '#ffffff', colors: ['#ffffff'], ...fields }
+  return { name: laneName, lane: toolNumber, load: true, prep: true, spool_id: null, filament_name: '', material: 'NONE', color: '#ffffff', colors: ['#ffffff'], ...fields }
 }
 
 function printerWith (lanes, fields) {
@@ -33,6 +53,7 @@ function fakeApi (printer) {
     patches,
     tiles,
     printer,
+    vue: { observable: record => record, extend: fakeConstructor },
     gcode: script => { sentScripts.push(script); return Promise.resolve() },
     notify: message => notices.push(message),
     patchTile: (sharedName, patcher) => patches.push({ sharedName, patcher }),
@@ -71,29 +92,148 @@ function buttonsLabelled (tree, label) {
   return allNodes(tree).filter(node => node.tag === 'button' && node.data.attrs['aria-label'] === label)
 }
 
-test('the AFC tile is replaced by an empty tile and the tools tile is added', () => {
+function hiddenAfcTileOf (api, afcTile) {
+  const ownTile = fakeConstructor({ render: () => afcTile })
+  return api.patches[0].patcher(ownTile)
+}
+
+test('the AFC tile is drawn inside a box that is never shown, and the tools tile is added', () => {
   const api = fakeApi(printerWith([]))
   toolsSnapIn.setup(api)
+  const afcTile = afcTileDrawing('menu', [() => {}, () => {}])
+  const hidden = hiddenAfcTileOf(api, afcTile)
+  const drawing = hidden.options.render.call({ $options: hidden.options }, drawElement)
   assert.equal(api.patches[0].sharedName, 'afc')
-  const hidden = api.patches[0].patcher({ name: 'afc-own' })
-  assert.deepEqual(hidden.render(drawElement), { tag: undefined, data: {}, children: [] })
+  assert.deepEqual(drawing.data.style, { display: 'none' })
+  assert.equal(drawing.children[0], afcTile)
   assert.equal(api.tiles[0].name, 'tools')
   assert.equal(api.tiles[0].title, 'Tools')
 })
 
-test('the tiles accept the component cache Vue writes onto them', () => {
+test('the tools tile accepts the component cache Vue writes onto it', () => {
   const api = fakeApi(printerWith([]))
   toolsSnapIn.setup(api)
-  assert.ok(Object.isExtensible(api.patches[0].patcher({ name: 'afc-own' })))
   assert.ok(Object.isExtensible(api.tiles[0].component))
 })
 
-test('the panel draws one row per lane, in the order AFC lists them', () => {
+test('the AFC menu parts are read from the Fluidd menu slot and the Mainsail buttons slot', () => {
+  const menuParts = [() => {}, () => {}]
+  assert.deepEqual(afcMenuParts(afcTileDrawing('menu', menuParts)), menuParts)
+  assert.deepEqual(afcMenuParts(afcTileDrawing('buttons', menuParts)), menuParts)
+  assert.deepEqual(afcMenuParts({ text: '' }), [])
+  assert.deepEqual(afcMenuParts(undefined), [])
+})
+
+test('the tools header draws the AFC menu parts the hidden AFC tile drew', () => {
+  const api = fakeApi(printerWith([laneObject('E0', 0)]))
+  const panel = panelOf(api)
+  const menuParts = [() => {}, () => {}]
+  const hidden = hiddenAfcTileOf(api, afcTileDrawing('buttons', menuParts))
+  hidden.options.render.call({ $options: hidden.options }, drawElement)
+  const header = drawPanel(panel).children[0]
+  assert.deepEqual(header.children.map(node => node.tag), menuParts)
+})
+
+test('the panel draws the header, then one row per lane, in the order AFC lists them', () => {
   const printer = printerWith([laneObject('E0', 0, { filament_name: 'eSun PLA Rainbow', material: 'PLA' }), laneObject('E1', 1)])
   const tree = drawPanel(panelOf(fakeApi(printer)))
-  assert.equal(tree.children.length, 2)
-  assert.match(nodeText(tree.children[0]), /T0 \(E0\)eSun PLA Rainbow, PLA/)
-  assert.match(nodeText(tree.children[1]), /T1 \(E1\)No spool/)
+  assert.equal(tree.children.length, 3)
+  assert.match(nodeText(tree.children[1]), /T0 \(E0\)eSun PLA Rainbow, PLA/)
+  assert.match(nodeText(tree.children[2]), /T1 \(E1\)No spool/)
+})
+
+test('the Spoolman header buttons are offered only for the commands the printer has', () => {
+  assert.deepEqual(headerActions({ gcode: { commands: {} } }), [])
+  assert.deepEqual(headerActions({ gcode: { commands: { SH_DETECT_SPOOLS: {} } } }).map(action => action.label), ['Detect spools'])
+  const tree = drawPanel(panelOf(fakeApi(printerWith([laneObject('E0', 0)], { gcode: { commands: SPOOLMAN_HEADER_COMMANDS } }))))
+  assert.deepEqual(['Clear all spools', 'Detect spools', 'Clear active'].map(label => buttonsLabelled(tree, label).length), [1, 1, 1])
+})
+
+test('Clear all spools asks first and sends nothing on a no', context => {
+  const api = fakeApi(printerWith([laneObject('E0', 0)], { gcode: { commands: SPOOLMAN_HEADER_COMMANDS } }))
+  const answers = [false, true]
+  globalThis.window = { confirm: () => answers.shift() }
+  context.after(() => { delete globalThis.window })
+  const [clearAll] = buttonsLabelled(drawPanel(panelOf(api)), 'Clear all spools')
+  clearAll.data.on.click()
+  assert.deepEqual(api.sentScripts, [])
+  clearAll.data.on.click()
+  assert.deepEqual(api.sentScripts, ['SH_CLEAR_ALL_SPOOLS'])
+})
+
+test('Detect spools and Clear active send their command at once', () => {
+  const api = fakeApi(printerWith([laneObject('E0', 0)], { gcode: { commands: SPOOLMAN_HEADER_COMMANDS } }))
+  const tree = drawPanel(panelOf(api))
+  buttonsLabelled(tree, 'Detect spools')[0].data.on.click()
+  buttonsLabelled(tree, 'Clear active')[0].data.on.click()
+  assert.deepEqual(api.sentScripts, ['SH_DETECT_SPOOLS', 'SH_CLEAR_ACTIVE_SPOOL'])
+})
+
+test('the lane body is found anywhere in the AFC tile by its lane name', () => {
+  const clickedLanes = []
+  const afcTile = { $children: [{ $children: [laneBodyFor('E0', clickedLanes), laneBodyFor('E1', clickedLanes)] }] }
+  assert.equal(findLaneBody(afcTile, 'E1').name, 'E1')
+  assert.equal(findLaneBody(afcTile, 'E7'), undefined)
+  assert.equal(findLaneBody(null, 'E1'), undefined)
+})
+
+test('the spool swatch opens the AFC panel spool click of its own lane', () => {
+  const api = fakeApi(printerWith([laneObject('E0', 0), laneObject('E1', 1)]))
+  const panel = panelOf(api)
+  const clickedLanes = []
+  const hidden = hiddenAfcTileOf(api, { tag: 'afc-card', data: {} })
+  hidden.options.mounted.call({ $options: hidden.options, $children: [laneBodyFor('E0', clickedLanes), laneBodyFor('E1', clickedLanes)] })
+  const swatches = buttonsLabelled(drawPanel(panel), 'Change spool')
+  assert.equal(swatches[1].data.attrs.disabled, false)
+  swatches[1].data.on.click()
+  assert.deepEqual(clickedLanes, ['E1'])
+})
+
+test('the spool swatch is off with no AFC tile, and says so when the tile has no such lane', () => {
+  const api = fakeApi(printerWith([laneObject('E0', 0)]))
+  const panel = panelOf(api)
+  assert.equal(buttonsLabelled(drawPanel(panel), 'Change spool')[0].data.attrs.title, 'The AFC panel is not on the dashboard')
+  const hidden = hiddenAfcTileOf(api, { tag: 'afc-card', data: {} })
+  const afcTile = { $options: hidden.options, $children: [] }
+  hidden.options.mounted.call(afcTile)
+  buttonsLabelled(drawPanel(panel), 'Change spool')[0].data.on.click()
+  assert.deepEqual(api.notices, ['The AFC panel is not showing this lane'])
+  hidden.options.beforeDestroy.call(afcTile)
+  assert.equal(buttonsLabelled(drawPanel(panel), 'Change spool')[0].data.attrs.disabled, true)
+})
+
+test('Load or Unload is the AFC panel command for the lane, by whether its tool is loaded', () => {
+  assert.deepEqual(toolChange(laneObject('E2', 2, { tool_loaded: true })), { label: 'Unload', script: 'TOOL_UNLOAD LANE=E2' })
+  assert.deepEqual(toolChange(laneObject('E2', 2, { tool_loaded: false })), { label: 'Load', script: 'CHANGE_TOOL LANE=E2' })
+  assert.deepEqual(toolChange(laneObject('E2', 2)), { label: 'Load', script: 'CHANGE_TOOL LANE=E2' })
+})
+
+test('Load and Unload are off while printing and on a lane that is not ready', () => {
+  const readyLane = laneObject('E1', 1)
+  assert.equal(toolChangeOffReason({ print_stats: { state: 'printing' } }, readyLane), 'Not while printing')
+  assert.equal(toolChangeOffReason({ print_stats: { state: 'paused' } }, readyLane), null)
+  assert.equal(toolChangeOffReason({ print_stats: { state: 'standby' } }, readyLane), null)
+  assert.equal(toolChangeOffReason({ print_stats: { state: 'standby' } }, laneObject('E1', 1, { prep: false })), 'No filament in this lane')
+  assert.equal(toolChangeOffReason({ print_stats: { state: 'standby' } }, laneObject('E1', 1, { load: false })), 'No filament in this lane')
+})
+
+test('the spool swatch is off on a lane the AFC panel draws no spool for', () => {
+  const afcTile = { $children: [] }
+  assert.equal(spoolOffReason(afcTile, laneObject('E1', 1)), null)
+  assert.equal(spoolOffReason(afcTile, laneObject('E1', 1, { prep: false })), 'No filament in this lane')
+  assert.equal(spoolOffReason(afcTile, laneObject('E1', 1, { load: false })), 'No filament in this lane')
+  assert.equal(spoolOffReason(null, laneObject('E1', 1)), 'The AFC panel is not on the dashboard')
+})
+
+test('Load sends CHANGE_TOOL for its lane, and is drawn off while printing', () => {
+  const api = fakeApi(printerWith([laneObject('E3', 3)]))
+  const [load] = buttonsLabelled(drawPanel(panelOf(api)), 'Load')
+  load.data.on.click()
+  assert.deepEqual(api.sentScripts, ['CHANGE_TOOL LANE=E3'])
+  const printing = fakeApi(printerWith([laneObject('E3', 3, { tool_loaded: true })], { print_stats: { state: 'printing' } }))
+  const [unload] = buttonsLabelled(drawPanel(panelOf(printing)), 'Unload')
+  assert.equal(unload.data.attrs.disabled, true)
+  assert.equal(unload.data.attrs.title, 'Not while printing')
 })
 
 test('a printer with no AFC lanes says so instead of drawing an empty panel', () => {

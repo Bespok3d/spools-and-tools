@@ -30,18 +30,26 @@ shows a **Tools** panel instead, one row per tool:
 
 - **T0 (E0)** to **T3 (E3)**: the tool and the lane that feeds it.
 - The spool colour, one stripe per colour on a multi colour spool. The colours come from the lane's
-  tag or from Spoolman, whichever names more colours.
+  tag or from Spoolman, whichever names more colours. Click it to change the spool, as in the AFC
+  panel: the Spoolman spool picker, or the lane's filament dialog on a printer without Spoolman. Off
+  on a lane with no filament.
 - The filament name and material. The lane's own name comes first; Spoolman's fills in when the lane
   has none. Hover the row to see the vendor too.
+- **Load** (`CHANGE_TOOL`), or **Unload** (`TOOL_UNLOAD`) when the tool is loaded. Off on a lane
+  with no filament and while printing.
 - **Eject**, which docks the tool (`LANE_UNLOAD`). It works only on the tool mounted on the carrier
   (`AFC.current_lane`), and never while printing. While paused it works.
+
+The panel header carries the AFC menu and the AFC settings, the same as in the AFC panel. With the
+Spoolman helper installed it also carries **Clear all spools** (it asks first), **Detect spools** and
+**Clear active**.
 
 In Fluidd the Tools panel shows up on the dashboard by itself. In Mainsail you may need to add it to
 the dashboard layout once, like any other panel.
 
-The Tools panel has no Load or Unload buttons and no AFC settings: use the printer screen or the
-`CHANGE_TOOL` and `TOOL_UNLOAD` commands. The filament to tools mapper is not part of this panel and
-works as before.
+The AFC panel stays on the dashboard, hidden: the Tools panel uses its spool picker, filament dialog,
+menu and settings. Removing the AFC panel from the dashboard layout turns the spool click off. The
+filament to tools mapper is not part of this panel and works as before.
 
 ## Filament to tools mapper
 
