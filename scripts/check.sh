@@ -33,7 +33,7 @@ echo "u1-tools gate"
 b3d_python_tools
 
 # u1-tools is ruff-only: every module under files/extras is a Klipper extra (config.get_printer(),
-# gcode), which mypy cannot resolve, and the one pure module was dropped in 0.1.7. pytest covers the
+# gcode), which mypy cannot resolve, and the one pure module was dropped in AFC Lite 0.1.7. pytest covers the
 # logic.
 run_check "pytest"  pytest_in_dir "$PLUGIN_DIR" tests
 run_check "ruff"    ruff_in_dir "$PLUGIN_DIR" files tests

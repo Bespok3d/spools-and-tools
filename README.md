@@ -9,7 +9,7 @@
 [Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releases/)
 
 A single-plugin Bespok3d repo: Automated Filament Changer support for the Snapmaker U1's four
-toolheads, the successor of AFC Lite (`u1-afc-lite`), which it replaces. The two cannot be installed
+toolheads, the successor of AFC Lite (`afc-lite`), which it replaces. The two cannot be installed
 together.
 
 - `u1-tools`: ships the `AFC`, `AFC_unit` and `AFC_lane` Klipper extras plus a config that maps the

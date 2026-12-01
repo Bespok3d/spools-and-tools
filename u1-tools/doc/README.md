@@ -9,7 +9,8 @@ It does everything AFC Lite does, under the same names: the same `AFC` and `AFC_
 objects, commands, macros and settings, so the printer screen, the slicer, Spoolman and the Fluidd
 and Mainsail lane panels see no difference. U1 Tools and AFC Lite cannot be installed together:
 remove AFC Lite first. What each lane holds is kept by the printer, not by the plugin, so it
-survives the swap.
+survives the swap. The two settings below are not carried over: after the swap they start off, so
+turn the filament to tools mapper and the auto loaders back on if you used them.
 
 ## What it installs
 
