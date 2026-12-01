@@ -66,6 +66,7 @@ export default {
   title: 'U1 Tools',
   capabilities: [],
   uis: ['fluidd', 'mainsail'],
+  minSwitchboardVersion: '0.1.0-pre.6',
   onMount (api) {
     const afcLink = api.vue.observable({ tile: null, menuParts: Object.freeze([]) })
     api.patchTile('afc', ownTile => hiddenAfcTile(componentConstructor(api.vue, ownTile), afcLink))

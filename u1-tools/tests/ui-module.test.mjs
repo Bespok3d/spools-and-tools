@@ -411,3 +411,7 @@ test('the added spool message asks for a weight only when Spoolman tracks none',
   assert.equal(spoolAddedMessage(undefined), 'Spool added')
   assert.match(spoolAddedMessage({ remaining_weight: null }), /no weight in Spoolman/)
 })
+
+test('the ui-plugin names the oldest Switchboard it runs on', async () => {
+  assert.equal((await toolsUiPlugin).minSwitchboardVersion, '0.1.0-pre.6')
+})
