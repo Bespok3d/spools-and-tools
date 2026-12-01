@@ -6,8 +6,8 @@ U1's extruders and filament motion sensors, then exposes gcode macros for tracki
 filament.
 
 It does everything AFC Lite does, under the same names: the same `AFC` and `AFC_lane E0`-`E3`
-objects, commands, macros and settings, so the printer screen, the slicer, Spoolman and the Fluidd
-and Mainsail lane panels see no difference. U1 Tools and AFC Lite cannot be installed together:
+objects, commands, macros and settings, so the printer screen, the slicer and Spoolman see no
+difference. U1 Tools and AFC Lite cannot be installed together:
 remove AFC Lite first. What each lane holds is kept by the printer, not by the plugin, so it
 survives the swap. The two settings below are not carried over: after the swap they start off, so
 turn the filament to tools mapper and the auto loaders back on if you used them.
@@ -19,6 +19,29 @@ turn the filament to tools mapper and the auto loaders back on if you used them.
   `extruder`/`extruder1..3` and the `e0..e3_filament` motion sensors.
 - **`u1-tools-toolmap.cfg`**: the filament to tools mapper and the filament auto loaders below. Installed
   always, silent unless you turn them on.
+- **`u1-tools.mjs`**: the Tools panel for Fluidd and Mainsail, below. It needs the Bespok3d Fluidd or
+  Mainsail plugin, which load it.
+
+## Tools panel
+
+Fluidd and Mainsail each carry an AFC panel drawn for filament changer units and hubs, which the U1
+does not have. With the Bespok3d Fluidd or Mainsail plugin installed, U1 Tools hides that panel and
+shows a **Tools** panel instead, one row per tool:
+
+- **T0 (E0)** to **T3 (E3)**: the tool and the lane that feeds it.
+- The spool colour, one stripe per colour on a multi colour spool. The colours come from the lane's
+  tag or from Spoolman, whichever names more colours.
+- The filament name and material. The lane's own name comes first; Spoolman's fills in when the lane
+  has none. Hover the row to see the vendor too.
+- **Eject**, which docks the tool (`LANE_UNLOAD`). It works only on the tool mounted on the carrier
+  (`AFC.current_lane`), and never while printing. While paused it works.
+
+In Fluidd the Tools panel shows up on the dashboard by itself. In Mainsail you may need to add it to
+the dashboard layout once, like any other panel.
+
+The Tools panel has no Load or Unload buttons and no AFC settings: use the printer screen or the
+`CHANGE_TOOL` and `TOOL_UNLOAD` commands. The filament to tools mapper is not part of this panel and
+works as before.
 
 ## Filament to tools mapper
 
@@ -105,35 +128,24 @@ covers it under "Limits worth knowing about".
 
 ## Filament names
 
-The AFC panel shows a lane's filament name only when the lane reports a Spoolman `spool_id` that the
+Spoolman knows a lane's spool only when the lane reports a Spoolman `spool_id` that the
 Spoolman store can resolve. A lane resolves its id, in order, from: a direct `SET_SPOOL_ID`, then an
 RFID tag, then the spool you pick for the lane's tool in the Spoolman panel's "Change spool"
 dropdown, then a synthetic per-lane id when stock firmware reports the lane loaded. So a spool you
 select by hand (no RFID) shows up in AFC too.
 
-## Spool buttons in the AFC panel
+## Spool buttons in the Tools panel
 
-Fluidd and Mainsail both draw these, the same buttons in the same order, once the Bespok3d plugin for
-that interface is installed. They show up only on a printer running the Bespok3d Spoolman plugin,
-because they are its commands.
-
-Three buttons sit in the panel header, next to the unit name:
-
-![Clear all spools, Detect spools, Clear active](images/top_buttons.png)
-
-They fix what the printer thinks is loaded without typing gcode. **Clear all spools** forgets the
-spool on every lane, and asks before it does. **Detect spools** looks at the lanes again and puts
-each one's spool back from what the printer reports and the tags it has read. **Clear active**
-forgets which spool the printer is drawing from, the one a print counts its filament against.
-
-Under each lane sits a bar of three buttons:
+They show up only on a printer running the Bespok3d Spoolman plugin, because they are its commands.
+Under each tool sits a bar of three buttons:
 
 ![Add spool, write the tag onto a spool, link the tag to a spool](images/toolbar_active_add.png)
 
 - **+** makes a new Spoolman spool out of the tag on the lane, ties the tag to it and puts it on the
   lane.
-- The **arrow** asks you to pick a spool, then writes the tag's data onto it.
-- The **link** asks you to pick a spool, then ties the tag to it.
+- The **arrow** asks you to pick a spool from a list under the tool, then writes the tag's data onto
+  it.
+- The **link** asks you to pick a spool from that list, then ties the tag to it.
 
 Once the lane's spool is in Spoolman there is nothing left to add, and **+** greys out:
 
@@ -146,10 +158,7 @@ hidden.
 
 ## Adding a spool Spoolman does not know
 
-The lane reads the reel's tag, so the card names it. The weight line shows a dash, because nothing
-yet knows what is on the reel:
-
-![a lane holding a tagged spool that is not in Spoolman](images/new_spool.png)
+The lane reads the reel's tag, so the Tools panel names it, and its spool button bar is open.
 
 Press **+** and the spool is made in Spoolman out of the tag. Spoolman can say what is left on a
 spool only when the filament it is made of carries a weight, so a filament with none can never be
@@ -157,22 +166,7 @@ tracked, and the message says so:
 
 ![Spool added. Its filament has no weight in Spoolman, so what is left on the spool cannot be tracked. Open that filament in Spoolman and give it a weight.](images/missing_weight_allert.png)
 
-Open that filament in Spoolman, give it a weight, and the lane shows what is left on the reel:
-
-![a lane on a Spoolman spool showing 1000 g](images/complete_spool.png)
-
-## Panel button behavior
-
-Each lane has two controls: a left button that toggles between Load and Unload, and a right Eject
-button.
-
-- The left button is driven by the toolhead filament sensor (`tool_loaded`): it shows **Load**
-  (`CHANGE_TOOL`) when no filament is at the tool and **Unload** (`TOOL_UNLOAD`) when filament is
-  present. Same button, relabelled. Load loads filament; Unload unloads it.
-- The **Eject** button (`LANE_UNLOAD`) docks the tool. The UIs' built-in AFC panel enables it by
-  filament state (`tool_loaded`), not by which tool is mounted on the carrier, so on a toolchanger it
-  can be greyed out exactly when the tool is mounted and loaded. A u1-tools panel that replaces the
-  built-in one and keys Eject off the mounted tool (`AFC.current_lane`) is planned.
+Open that filament in Spoolman and give it a weight.
 
 ## Notes
 

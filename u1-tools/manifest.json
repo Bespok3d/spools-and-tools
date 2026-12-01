@@ -24,6 +24,10 @@
     {
       "service": "rfid-service",
       "cardinality": "one"
+    },
+    {
+      "service": "switchboard",
+      "cardinality": "many"
     }
   ],
   "conflicts": [
@@ -79,6 +83,7 @@
   "permissions": [
     "klipper-extra",
     "klipper-config",
+    "ui-module",
     "restart"
   ],
   "install": {
@@ -104,6 +109,11 @@
         "src": "files/cfg/klipper/u1-tools-toolmap.cfg.tmpl",
         "name": "u1-tools-toolmap.cfg",
         "render": true
+      },
+      {
+        "class": "ui-module",
+        "src": "files/ui-modules/u1-tools.mjs",
+        "name": "u1-tools.mjs"
       }
     ],
     "restart": [

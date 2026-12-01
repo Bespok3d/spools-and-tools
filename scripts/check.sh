@@ -37,6 +37,7 @@ b3d_python_tools
 # logic.
 run_check "pytest"  pytest_in_dir "$PLUGIN_DIR" tests
 run_check "ruff"    ruff_in_dir "$PLUGIN_DIR" files tests
+run_check "ui-module" node --test "$PLUGIN_DIR/tests/ui-module.test.mjs"
 
 release_trigger_check "$REPO_ROOT"
 manifest_origin_check "$REPO_ROOT"
