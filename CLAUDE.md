@@ -67,7 +67,7 @@ templates and places the files, wires the symlinks, and restarts the named servi
    `git submodule sync --recursive && git submodule update --init --recursive` first
    (CONTRIBUTING.md has the whole setup).
    This repo ships config, patches, assets, and shell, so the gate runs the shared workspace detectors:
-   workflow-pinning, the em-dash guard, and shellcheck. It also runs ruff, mypy, and pytest over the
+   workflow-pinning, the em-dash guard, and shellcheck. It also runs ruff and pytest over the
    plugin's Python (see `scripts/check.sh` for the exact targets).
 5. **On a gate failure, fix the cause.** Never hand-wave a real smell away. If a detector is genuinely
    wrong about a line, the fix is a per-instance justified allow at the smell

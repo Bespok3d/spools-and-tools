@@ -1,7 +1,8 @@
 """A printer with more lanes than extruders, the BMCU case: a second unit whose lanes feed
 extruders the first unit's lanes already feed. The extras must load it and list every unit and
-every lane, each lane under its own unit. What a second unit's lane holds is not read yet: a lane
-reads the printer's four filament slots by its index, so that waits for BMCU support."""
+every lane, each lane under its own unit. Every lane has its own index; a lane past the printer's
+four filament slots reports an empty lane, never another lane's filament, until BMCU support gives
+it a source of its own."""
 import AFC_lane
 from AFC import AFC
 from AFC_lane import AFCLane
@@ -72,28 +73,23 @@ class FakeSection:
         return int(self.options.get(option, default))
 
 
-def lane_options(unit_name, lane_position):
-    """A BMCU lane feeds whichever extruder its position wraps onto, so several lanes share one."""
-    return {"unit": unit_name, "lane": lane_position,
-            "extruder": U1_EXTRUDERS[lane_position % len(U1_EXTRUDERS)]}
+def lane_options(unit_name, lane_index):
+    """A BMCU lane feeds whichever extruder its index wraps onto, so several lanes share one."""
+    return {"unit": unit_name, "lane": lane_index,
+            "extruder": U1_EXTRUDERS[lane_index % len(U1_EXTRUDERS)]}
 
 
 def load_section(klipper, section_name, extra_class, options):
     klipper.objects[section_name] = extra_class(FakeSection(klipper, section_name, options))
 
 
-def load_unit(klipper, unit_name, lane_names):
-    load_section(klipper, f"AFC_unit {unit_name}", AFCUnit, {})
-    for lane_position, lane_name in enumerate(lane_names):
-        load_section(klipper, f"AFC_lane {lane_name}", AFCLane,
-                     lane_options(unit_name, lane_position))
-
-
 def load_printer():
     klipper = FakeKlipper()
     load_section(klipper, "AFC", AFC, {})
-    for unit_name, lane_names in UNIT_LANES.items():
-        load_unit(klipper, unit_name, lane_names)
+    for unit_name in UNIT_LANES:
+        load_section(klipper, f"AFC_unit {unit_name}", AFCUnit, {})
+    for lane_index, (lane_name, unit_name) in enumerate(UNIT_OF_LANE.items()):
+        load_section(klipper, f"AFC_lane {lane_name}", AFCLane, lane_options(unit_name, lane_index))
     klipper.connect()
     return klipper
 
@@ -111,10 +107,26 @@ def test_each_unit_reports_only_its_own_lanes():
         assert unit_status["lanes"] == list(lane_names)
 
 
-def test_every_lane_beyond_the_printers_four_still_reports_a_status(monkeypatch, tmp_path):
+def lane_statuses(monkeypatch, tmp_path):
     monkeypatch.setattr(AFC_lane, "RFID_DATA_FILE", str(tmp_path / "absent.json"))
     klipper = load_printer()
-    reported_unit_of_lane = {
-        lane_name: klipper.objects[f"AFC_lane {lane_name}"].get_status()["unit"]
-        for lane_name in UNIT_OF_LANE}
-    assert reported_unit_of_lane == UNIT_OF_LANE
+    return {lane_name: klipper.objects[f"AFC_lane {lane_name}"].get_status()
+            for lane_name in UNIT_OF_LANE}
+
+
+def test_every_lane_reports_its_own_unit(monkeypatch, tmp_path):
+    statuses = lane_statuses(monkeypatch, tmp_path)
+    assert {lane_name: status["unit"] for lane_name, status in statuses.items()} == UNIT_OF_LANE
+
+
+def test_a_lane_past_the_printers_four_slots_reports_empty(monkeypatch, tmp_path):
+    """The fake printer holds PLA in all four of its slots, so a lane that borrowed one would show
+    loaded PLA."""
+    statuses = lane_statuses(monkeypatch, tmp_path)
+    slot_lanes = [status for status in statuses.values() if status["lane"] < len(U1_EXTRUDERS)]
+    lanes_past_the_slots = [status for status in statuses.values()
+                            if status["lane"] >= len(U1_EXTRUDERS)]
+    assert {(status["load"], status["material"]) for status in slot_lanes} == {(True, "PLA")}
+    assert len(slot_lanes) == len(U1_EXTRUDERS)
+    assert {(status["load"], status["material"]) for status in lanes_past_the_slots} == {
+        (False, "NONE")}
