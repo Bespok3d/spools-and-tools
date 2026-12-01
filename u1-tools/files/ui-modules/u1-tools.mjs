@@ -8,7 +8,7 @@
 // The hidden AFC panel is still drawn, out of sight, because it owns what this tile reuses rather
 // than copies: the AFC menu and settings, each lane's spool picker and filament dialog, and the
 // Spoolman helper's changes to them. Everything is one file because the switchboard loads every
-// file in its module folder as a snap-in of its own.
+// file in its module folder as a ui-plugin of its own.
 
 const ICON_PATHS = Object.freeze({
   addSpool: 'M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z',
@@ -66,7 +66,7 @@ export default {
   title: 'U1 Tools',
   capabilities: [],
   uis: ['fluidd', 'mainsail'],
-  setup (api) {
+  onMount (api) {
     const afcLink = api.vue.observable({ tile: null, menuParts: Object.freeze([]) })
     api.patchTile('afc', ownTile => hiddenAfcTile(componentConstructor(api.vue, ownTile), afcLink))
     api.addTile({ name: 'tools', title: 'Tools', component: toolsPanel(api, afcLink) })

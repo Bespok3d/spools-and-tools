@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The tools snap-in against a stand-in for the switchboard api. Vue cannot mount in node, so the
+// The tools ui-plugin against a stand-in for the switchboard api. Vue cannot mount in node, so the
 // panel's render is called with a stand-in instance and its vnodes are read as plain records.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import toolsSnapIn, {
+import toolsUiPlugin, {
   afcLanes, afcMenuParts, barIsOpen, ejectOffReason, filamentLine, findLaneBody, headerActions,
   offeredActions, spoolAddedMessage, spoolColours, spoolLabel, spoolOffReason, stripeBackground, toolChange,
   toolChangeOffReason, toolLabel, toolTooltip
@@ -71,7 +71,7 @@ function textOrNodes (children) {
 }
 
 function panelOf (api) {
-  toolsSnapIn.setup(api)
+  toolsUiPlugin.onMount(api)
   const component = api.tiles[0].component
   return { $options: component, $vuetify: { theme: { dark: true } }, $store: { state: {}, dispatch: () => Promise.resolve() }, $watch: () => () => {}, ...component.data() }
 }
@@ -99,7 +99,7 @@ function hiddenAfcTileOf (api, afcTile) {
 
 test('the AFC tile is drawn inside a box that is never shown, and the tools tile is added', () => {
   const api = fakeApi(printerWith([]))
-  toolsSnapIn.setup(api)
+  toolsUiPlugin.onMount(api)
   const afcTile = afcTileDrawing('menu', [() => {}, () => {}])
   const hidden = hiddenAfcTileOf(api, afcTile)
   const drawing = hidden.options.render.call({ $options: hidden.options }, drawElement)
@@ -112,7 +112,7 @@ test('the AFC tile is drawn inside a box that is never shown, and the tools tile
 
 test('the tools tile accepts the component cache Vue writes onto it', () => {
   const api = fakeApi(printerWith([]))
-  toolsSnapIn.setup(api)
+  toolsUiPlugin.onMount(api)
   assert.ok(Object.isExtensible(api.tiles[0].component))
 })
 
