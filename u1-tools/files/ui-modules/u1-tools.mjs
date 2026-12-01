@@ -45,8 +45,9 @@ const SPOOL_ADDED = 'Spool added'
 const SPOOL_ADDED_WITH_NO_WEIGHT = 'Spool added. Its filament has no weight in Spoolman, so what is left on the spool cannot be tracked. Open that filament in Spoolman and give it a weight.'
 
 // Nothing to draw is Vue's own empty placeholder, never null: both UIs hand a tile's children to
-// a render helper that treats a null child as a node and throws.
-const HIDDEN_TILE = Object.freeze({ render (createElement) { return createElement() } })
+// a render helper that treats a null child as a node and throws. Not frozen, because Vue caches
+// the built component on the options object itself and throws on a frozen one.
+const HIDDEN_TILE = { render (createElement) { return createElement() } }
 
 export default {
   id: 'u1-tools',

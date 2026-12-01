@@ -81,6 +81,13 @@ test('the AFC tile is replaced by an empty tile and the tools tile is added', ()
   assert.equal(api.tiles[0].title, 'Tools')
 })
 
+test('the tiles accept the component cache Vue writes onto them', () => {
+  const api = fakeApi(printerWith([]))
+  toolsSnapIn.setup(api)
+  assert.ok(Object.isExtensible(api.patches[0].patcher({ name: 'afc-own' })))
+  assert.ok(Object.isExtensible(api.tiles[0].component))
+})
+
 test('the panel draws one row per lane, in the order AFC lists them', () => {
   const printer = printerWith([laneObject('E0', 0, { filament_name: 'eSun PLA Rainbow', material: 'PLA' }), laneObject('E1', 1)])
   const tree = drawPanel(panelOf(fakeApi(printer)))
