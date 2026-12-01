@@ -22,7 +22,7 @@ import shlex
 from pathlib import Path
 
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
-TOOLMAP_TEMPLATE = PLUGIN_DIR / "files" / "cfg" / "klipper" / "afc-toolmap.cfg.tmpl"
+TOOLMAP_TEMPLATE = PLUGIN_DIR / "files" / "cfg" / "klipper" / "u1-tools-toolmap.cfg.tmpl"
 MANIFEST = PLUGIN_DIR / "manifest.json"
 
 STORES_THE_HELD_REQUEST = (
@@ -43,7 +43,7 @@ def macro_body(macro_name):
     pattern = rf"\[gcode_macro {re.escape(macro_name)}\](.*?)(?=\n\[|\Z)"
     match = re.search(pattern, text, re.DOTALL)
     if match is None:
-        raise AssertionError(f"macro {macro_name} not found in afc-toolmap.cfg.tmpl")
+        raise AssertionError(f"macro {macro_name} not found in u1-tools-toolmap.cfg.tmpl")
     return match.group(1)
 
 
@@ -263,8 +263,8 @@ def test_the_question_is_off_by_default():
 def test_the_template_is_rendered_onto_the_printer_as_a_cfg():
     placed = next(
         entry for entry in manifest()["install"]["place"]
-        if entry["src"].endswith("afc-toolmap.cfg.tmpl")
+        if entry["src"].endswith("u1-tools-toolmap.cfg.tmpl")
     )
     assert placed["class"] == "klipper-config"
-    assert placed["name"] == "afc-toolmap.cfg"
+    assert placed["name"] == "u1-tools-toolmap.cfg"
     assert placed["render"] is True

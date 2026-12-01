@@ -1,17 +1,18 @@
-# u1-afc-lite
+# u1-tools
 
 [![licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
-[![release](https://img.shields.io/github/v/release/Bespok3d/u1-afc-lite)](https://github.com/Bespok3d/u1-afc-lite/releases)
-[![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FBespok3d%2Fu1-afc-lite%2Fmain%2Fafc-lite%2Fmanifest.json&query=%24.version&label=version&color=blue)](afc-lite/manifest.json)
+[![release](https://img.shields.io/github/v/release/Bespok3d/u1-tools)](https://github.com/Bespok3d/u1-tools/releases)
+[![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FBespok3d%2Fu1-tools%2Fmain%2Fu1-tools%2Fmanifest.json&query=%24.version&label=version&color=blue)](u1-tools/manifest.json)
 ![printer](https://img.shields.io/badge/printer-Snapmaker%20U1-informational)
 ![stock firmware](https://img.shields.io/badge/stock%20firmware-no%20flashing-brightgreen)
 
 [Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releases/)
 
-A single-plugin Bespok3d repo: lightweight Automated Filament Changer support for the Snapmaker U1's
-four toolheads, ported from the extended firmware's `31-feature-afc-lite`.
+A single-plugin Bespok3d repo: Automated Filament Changer support for the Snapmaker U1's four
+toolheads, the successor of AFC Lite (`u1-afc-lite`), which it replaces. The two cannot be installed
+together.
 
-- `afc-lite`: ships the `AFC`, `AFC_unit` and `AFC_lane` Klipper extras plus a config that maps the
+- `u1-tools`: ships the `AFC`, `AFC_unit` and `AFC_lane` Klipper extras plus a config that maps the
   four lanes (E0-E3) to the U1 extruders and filament motion sensors, and adds gcode macros for
   color, material, vendor, map, spool id, weight, tool change and lane/tool unload. Per-lane state
   feeds the U1's `SET_PRINT_FILAMENT_CONFIG`.
@@ -27,8 +28,8 @@ Needs Node.js 20+. Builds run through the shared `Bespok3d/b3-builder` tool:
 
 ```sh
 npm install github:Bespok3d/b3-builder
-npx b3-builder build --source ./afc-lite --atom-repo Bespok3d/u1-afc-lite
-# -> dist/afc-lite-<ver>.b3 + dist/afc-lite.atom.json
+npx b3-builder build --source ./u1-tools --atom-repo Bespok3d/u1-tools
+# -> dist/u1-tools-<ver>.b3 + dist/u1-tools.atom.json
 ```
 
 Drop `--source` to build every plugin in the repo at once.
@@ -41,7 +42,7 @@ Writing a plugin of your own? Start at the plugin documentation:
 Bump a plugin's `manifest.json` `version` and push the tag `plugin-<name>-v<version>` naming that
 plugin and that exact number. A push to `main` publishes nothing, and the run is refused if the tag
 and the manifest disagree. CI runs the `Bespok3d/b3-builder` Action over the whole repo, which packs
-each `.b3`, cuts a release per plugin, assembles this repo's `index.json` sub-list as `U1 AFC Lite`,
+each `.b3`, cuts a release per plugin, assembles this repo's `index.json` sub-list as `U1 Tools`,
 and registers it in `Bespok3d/main-index` (`lists/<repo>.json`). Secrets: `MAIN_INDEX_TOKEN`
 (contents:write on main-index) and `REGISTRY_SIGNING_KEY` (the org registry key the `b3-builder`
 Action signs each `.b3` and atom with).

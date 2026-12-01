@@ -1,16 +1,22 @@
-# AFC Lite (Automated Filament Changer)
+# U1 Tools (Automated Filament Changer)
 
-Lightweight multi-material support for the Snapmaker U1's four toolheads, ported from the extended
-firmware. It installs three Klipper extras (`AFC`, `AFC_unit`, `AFC_lane`) and a config that wires
-the four lanes to the U1's extruders and filament motion sensors, then exposes gcode macros for
-tracking and changing filament.
+Multi-material support for the Snapmaker U1's four toolheads, the successor of AFC Lite. It installs
+three Klipper extras (`AFC`, `AFC_unit`, `AFC_lane`) and a config that wires the four lanes to the
+U1's extruders and filament motion sensors, then exposes gcode macros for tracking and changing
+filament.
+
+It does everything AFC Lite does, under the same names: the same `AFC` and `AFC_lane E0`-`E3`
+objects, commands, macros and settings, so the printer screen, the slicer, Spoolman and the Fluidd
+and Mainsail lane panels see no difference. U1 Tools and AFC Lite cannot be installed together:
+remove AFC Lite first. What each lane holds is kept by the printer, not by the plugin, so it
+survives the swap.
 
 ## What it installs
 
 - **Klipper extras** into `klippy/extras/`: `AFC.py`, `AFC_unit.py`, `AFC_lane.py`.
-- **`afc-lite.cfg`**: one `[AFC]`, one `[AFC_unit U1]`, and four `[AFC_lane E0..E3]` mapped to
+- **`u1-tools.cfg`**: one `[AFC]`, one `[AFC_unit U1]`, and four `[AFC_lane E0..E3]` mapped to
   `extruder`/`extruder1..3` and the `e0..e3_filament` motion sensors.
-- **`afc-toolmap.cfg`**: the filament to tools mapper and the filament auto loaders below. Installed
+- **`u1-tools-toolmap.cfg`**: the filament to tools mapper and the filament auto loaders below. Installed
   always, silent unless you turn them on.
 
 ## Filament to tools mapper

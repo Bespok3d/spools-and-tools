@@ -46,8 +46,8 @@ Nothing is installed into your system Python.
 checks out green without it. Changes are made on `dev`, so clone that branch:
 
 ```sh
-git clone --recurse-submodules --branch dev git@github.com:Bespok3d/u1-afc-lite.git
-cd u1-afc-lite
+git clone --recurse-submodules --branch dev git@github.com:Bespok3d/u1-tools.git
+cd u1-tools
 ```
 
 Already cloned, or seeing `lib_bespok3d/tooling/gate-lib.sh: No such file or directory`? Run this

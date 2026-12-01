@@ -46,9 +46,9 @@ jobs:
           # index to learn which plugin id that is. Without it the requirement has no id to resolve to
           # and the build stops rather than publishing a name no registry can serve.
           provider-indexes: https://raw.githubusercontent.com/Bespok3d/main-index/main/index.json
-          list-name: 'U1 AFC Lite'
+          list-name: 'U1 Tools'
           list-publisher: 'PLACEHOLDER'
-          list-ref-name: 'U1 AFC Lite'
+          list-ref-name: 'U1 Tools'
 
       - uses: actions/upload-artifact@v4
         with:

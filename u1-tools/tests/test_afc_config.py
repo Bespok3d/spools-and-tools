@@ -1,4 +1,4 @@
-"""Regression tests for the AFC g-code macro wiring in afc-lite.cfg.
+"""Regression tests for the AFC g-code macro wiring in u1-tools.cfg.
 
 The AFC web panel maps its lane buttons to gcode:
     Load   -> CHANGE_TOOL LANE=E{n}   (load filament)
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-AFC_CFG = Path(__file__).resolve().parent.parent / "files" / "cfg" / "klipper" / "afc-lite.cfg"
+AFC_CFG = Path(__file__).resolve().parent.parent / "files" / "cfg" / "klipper" / "u1-tools.cfg"
 PLUGINS_DIR = Path(__file__).resolve().parents[3]
 # The AFC panel ships in BOTH frontends (independent codebases), each with its own copy of the eject
 # logic, so the patch lives in both bundles.
@@ -35,7 +35,7 @@ def macro_body(macro_name):
     pattern = rf"\[gcode_macro {re.escape(macro_name)}\](.*?)(?=\n\[|\Z)"
     match = re.search(pattern, text, re.DOTALL)
     if match is None:
-        raise AssertionError(f"macro {macro_name} not found in afc-lite.cfg")
+        raise AssertionError(f"macro {macro_name} not found in u1-tools.cfg")
     return match.group(1)
 
 
@@ -65,7 +65,7 @@ def test_eject_differs_from_unload():
 
 def _afc_bundle_text(assets_dir):
     if not assets_dir.is_dir():
-        pytest.skip("frontend sibling not present (standalone afc-lite checkout)")
+        pytest.skip("frontend sibling not present (standalone u1-tools checkout)")
     for path in assets_dir.glob("*.js"):
         text = path.read_text(encoding="utf-8")
         if "ejectLane" in text and "laneActive" in text:

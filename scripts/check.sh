@@ -25,14 +25,14 @@ fi
 
 cd "$REPO_ROOT" || exit 1
 
-PLUGIN_DIR="$REPO_ROOT/afc-lite"
+PLUGIN_DIR="$REPO_ROOT/u1-tools"
 
 echo ""
-echo "u1-afc-lite gate"
+echo "u1-tools gate"
 
 b3d_python_tools
 
-# afc-lite is ruff-only: every module under files/extras is a Klipper extra (config.get_printer(),
+# u1-tools is ruff-only: every module under files/extras is a Klipper extra (config.get_printer(),
 # gcode), which mypy cannot resolve, and the one pure module was dropped in 0.1.7. pytest covers the
 # logic.
 run_check "pytest"  pytest_in_dir "$PLUGIN_DIR" tests

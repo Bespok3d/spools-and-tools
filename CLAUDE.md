@@ -1,4 +1,4 @@
-# u1-afc-lite: instructions for AI assistants
+# u1-tools: instructions for AI assistants
 
 You are working in a Bespok3d plugin repo. Bespok3d is a printer-agnostic plugin manager for Klipper
 printers that runs on stock firmware, with no custom-firmware flashing. This repo publishes one or more
@@ -11,8 +11,8 @@ If you are a non-Claude tool, `AGENTS.md` points you here.
 
 ## What this repo ships
 
-This repo publishes one plugin: `afc-lite`, lightweight Automated Filament Changer support for the
-Snapmaker U1's four toolheads, ported from the extended firmware's `31-feature-afc-lite`. It ships the
+This repo publishes one plugin: `u1-tools`, Automated Filament Changer support for the Snapmaker U1's
+four toolheads, the successor of AFC Lite (it declares a conflict with `afc-lite`). It ships the
 `AFC`, `AFC_unit`, and `AFC_lane` Klipper extras plus a config that maps the four lanes (E0-E3) to the
 U1 extruders and filament motion sensors, and gcode macros for color, material, vendor, map, spool id,
 weight, tool change, and lane/tool unload. It carries Python (the Klipper extras), not just config,
