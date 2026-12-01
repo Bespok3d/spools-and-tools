@@ -169,16 +169,10 @@ button.
 - The left button is driven by the toolhead filament sensor (`tool_loaded`): it shows **Load**
   (`CHANGE_TOOL`) when no filament is at the tool and **Unload** (`TOOL_UNLOAD`) when filament is
   present. Same button, relabelled. Load loads filament; Unload unloads it.
-- The **Eject** button (`LANE_UNLOAD`) docks the tool. It is enabled only when that lane's tool is the
-  one currently mounted on the carrier (`AFC.current_lane`), regardless of filament state. When the
-  lane's tool is not mounted, Eject is greyed out.
-
-> Heads up for maintainers: upstream Mainsail hardcodes the Eject button to disable on filament state
-> (`tool_loaded`), which is wrong for a toolchanger (Eject would grey out exactly when a tool is
-> mounted and loaded). The mainsail plugin patches the AFC panel so Eject keys off the mounted tool
-> (`laneActive`) instead. That patch lives in the Mainsail JS bundle and must be re-applied if Mainsail
-> is re-vendored. A regression test (`tests/test_afc_config.py::test_mainsail_eject_gated_on_mounted_tool`)
-> guards it.
+- The **Eject** button (`LANE_UNLOAD`) docks the tool. The UIs' built-in AFC panel enables it by
+  filament state (`tool_loaded`), not by which tool is mounted on the carrier, so on a toolchanger it
+  can be greyed out exactly when the tool is mounted and loaded. A u1-tools panel that replaces the
+  built-in one and keys Eject off the mounted tool (`AFC.current_lane`) is planned.
 
 ## Notes
 
