@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # This plugin's own gate: it must pass from this repo's root, with no sibling repo cloned except
 # lib_bespok3d. Exits non-zero on any failure.
 set -uo pipefail
@@ -25,19 +25,33 @@ fi
 
 cd "$REPO_ROOT" || exit 1
 
-PLUGIN_DIR="$REPO_ROOT/u1-tools"
+# The build needs esbuild from node_modules. Say so up front, the way the submodule check does.
+if [ ! -x "$REPO_ROOT/node_modules/.bin/esbuild" ]; then
+    echo "esbuild is not installed: run 'npm ci' once from the repo root, then try again." >&2
+    echo "See CONTRIBUTING.md for the full environment setup." >&2
+    exit 1
+fi
+
+PLUGIN_DIR="$REPO_ROOT/spools-and-tools"
 
 echo ""
-echo "u1-tools gate"
+echo "spools-and-tools gate"
+
+# b3-builder packs build/spools-and-tools, so the build must leave the manifest and the bundled
+# ui-plugin there.
+build_fills_package_dir() {
+    npm run --silent build &&
+        [ -f "$REPO_ROOT/build/spools-and-tools/manifest.json" ] &&
+        [ -f "$REPO_ROOT/build/spools-and-tools/files/ui-modules/spools-and-tools.mjs" ]
+}
 
 b3d_python_tools
 
-# u1-tools is ruff-only: every module under files/extras is a Klipper extra (config.get_printer(),
-# gcode), which mypy cannot resolve, and the one pure module was dropped in AFC Lite 0.1.7. pytest covers the
-# logic.
+# The plugin ships no Python; the one Python test checks the images its doc links to.
 run_check "pytest"  pytest_in_dir "$PLUGIN_DIR" tests
-run_check "ruff"    ruff_in_dir "$PLUGIN_DIR" files tests
-run_check "ui-module" node --test "$PLUGIN_DIR/tests/ui-module.test.mjs"
+run_check "ruff"    ruff_in_dir "$PLUGIN_DIR" tests
+run_check "ui-plugin tests" node --test "$PLUGIN_DIR"/tests/*.test.mjs
+run_check "build fills build/spools-and-tools" build_fills_package_dir
 
 release_trigger_check "$REPO_ROOT"
 manifest_origin_check "$REPO_ROOT"

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-or-later
 name: pr-build
 
 # Build, test, pack, and index every plugin in this repo WITHOUT publishing, so a pull request or a
@@ -20,6 +20,9 @@ on:
       - '*/src/**'
       - '*/toolchain/**'
       - '*/tests/**'
+      - 'src/**'
+      - package.json
+      - package-lock.json
       - .github/workflows/pr-build.yml
 
 # A branch push and the pull_request for the same head would otherwise build twice; collapse them into
@@ -36,9 +39,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # The ui-plugin is bundled from src/ into build/, the plugin dir b3-builder packs.
+      - name: Build the plugin into build/
+        run: npm ci && npm run build
+
       - uses: Bespok3d/b3-builder@1c4dcd5b89f04d64bfd4b3390fd37ba390f88b9d
         with:
           unit: repo
+          source: build
           bake: 'false'
           publish: 'false'
           atom-repo: ${{ github.repository }}
@@ -46,9 +58,9 @@ jobs:
           # index to learn which plugin id that is. Without it the requirement has no id to resolve to
           # and the build stops rather than publishing a name no registry can serve.
           provider-indexes: https://raw.githubusercontent.com/Bespok3d/main-index/main/index.json
-          list-name: 'U1 Tools'
+          list-name: 'Spools and Tools'
           list-publisher: 'PLACEHOLDER'
-          list-ref-name: 'U1 Tools'
+          list-ref-name: 'Spools and Tools'
 
       - uses: actions/upload-artifact@v4
         with:

@@ -29,7 +29,7 @@ Six steps. A change is ready for review when all six are done and the gate is gr
 | --- | --- | --- | --- |
 | git 2.23 or newer | `git switch` and cloning submodules in one pass | preinstalled, or `brew install git` | `sudo apt install git` |
 | Python 3.11 | the printer's runtime; the gate pins it and refuses to run on another version | `brew install python@3.11`, or `brew install uv` | install `uv` (`curl -LsSf https://astral.sh/uv/install.sh \| sh`) and the gate provisions 3.11 itself |
-| Node 20 or newer | runs the shared detectors (the em-dash guard, workflow pinning) | `brew install node` | `nvm install 20`; distro packages are usually older than 20 |
+| Node 20 or newer | runs the panel's tests, its build, and the shared detectors (the em-dash guard, workflow pinning) | `brew install node` | `nvm install 20`; distro packages are usually older than 20 |
 | shellcheck | lints this repo's shell scripts | `brew install shellcheck` | `sudo apt install shellcheck` |
 | GitHub CLI (optional) | opens the pull request from the terminal | `brew install gh` | see [cli.github.com](https://cli.github.com) |
 
@@ -46,9 +46,12 @@ Nothing is installed into your system Python.
 checks out green without it. Changes are made on `dev`, so clone that branch:
 
 ```sh
-git clone --recurse-submodules --branch dev git@github.com:Bespok3d/u1-tools.git
-cd u1-tools
+git clone --recurse-submodules --branch dev git@github.com:Bespok3d/spools-and-tools.git
+cd spools-and-tools
+npm ci
 ```
+
+`npm ci` installs esbuild, which builds the panel. The gate stops and says so if it is missing.
 
 Already cloned, or seeing `lib_bespok3d/tooling/gate-lib.sh: No such file or directory`? Run this
 once from the repo root:
@@ -82,8 +85,8 @@ commit message too.
 bash scripts/check.sh
 ```
 
-It runs the shared workspace detectors (the em-dash guard, workflow pinning, shellcheck) plus whatever
-language layer the plugin ships (ruff, mypy and pytest for a plugin that carries Python). On a failure,
+It runs the panel's node tests, the build into `build/spools-and-tools/`, ruff and pytest over the one
+Python test, and the shared workspace detectors (the em-dash guard, workflow pinning, shellcheck). On a failure,
 fix the cause. If a detector is genuinely wrong about one line, justify that one line at the smell
 (`# gate-allow <metric>: <reason>`); never mute a check to make a number go down.
 

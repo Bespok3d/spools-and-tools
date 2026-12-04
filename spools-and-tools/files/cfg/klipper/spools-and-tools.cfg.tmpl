@@ -1,0 +1,8 @@
+# The plugin's choices, as the panel in Fluidd and Mainsail reads them. The macro does nothing;
+# its variables carry the printer module, the integrations and what to do while Spoolman does not
+# answer, as picked in the plugin's config.
+[gcode_macro _SPOOLS_AND_TOOLS]
+variable_printer_module: "$SPOOLS_AND_TOOLS_PRINTER"
+variable_integrations: "$SPOOLS_AND_TOOLS_INTEGRATIONS"
+variable_spoolman_unreachable: "$SPOOLS_AND_TOOLS_SPOOLMAN_UNREACHABLE"
+gcode:

@@ -1,4 +1,4 @@
-# u1-tools: instructions for AI assistants
+# spools-and-tools: instructions for AI assistants
 
 You are working in a Bespok3d plugin repo. Bespok3d is a printer-agnostic plugin manager for Klipper
 printers that runs on stock firmware, with no custom-firmware flashing. This repo publishes one or more
@@ -11,12 +11,13 @@ If you are a non-Claude tool, `AGENTS.md` points you here.
 
 ## What this repo ships
 
-This repo publishes one plugin: `u1-tools`, Automated Filament Changer support for the Snapmaker U1's
-four toolheads, the successor of AFC Lite (it declares a conflict with `afc-lite`). It ships the
-`AFC`, `AFC_unit`, and `AFC_lane` Klipper extras plus a config that maps the four lanes (E0-E3) to the
-U1 extruders and filament motion sensors, and gcode macros for color, material, vendor, map, spool id,
-weight, tool change, and lane/tool unload. It carries Python (the Klipper extras), not just config,
-patches, and shell.
+This repo publishes one plugin: `spools-and-tools`, a Spools and Tools panel in Fluidd and Mainsail
+for any tool changer, loaded as a ui-plugin by the Bespok3d Fluidd and Mainsail plugins. The panel's
+source is in `src/` (a common `core/`, one module per printer in `printers/`, one per integration in
+`integrations/`, the panel in `view/`). `npm run build` bundles it into `build/spools-and-tools/`, the
+plugin dir b3-builder packs. The plugin also places one config file holding an empty macro that
+carries the picked printer and integrations to the panel. It ships no Klipper extras and never
+touches the AFC panel.
 
 Read `README.md` for the repo's layout, build, and release mechanics before you change anything.
 
@@ -66,14 +67,14 @@ templates and places the files, wires the symlinks, and restarts the named servi
    submodule; if you cloned without it, run
    `git submodule sync --recursive && git submodule update --init --recursive` first
    (CONTRIBUTING.md has the whole setup).
-   This repo ships config, patches, assets, and shell, so the gate runs the shared workspace detectors:
-   workflow-pinning, the em-dash guard, and shellcheck. It also runs ruff and pytest over the
-   plugin's Python (see `scripts/check.sh` for the exact targets).
+   The gate runs the shared workspace detectors (workflow-pinning, the em-dash guard, shellcheck),
+   the panel's node tests, the build, and ruff and pytest over the one Python test (see
+   `scripts/check.sh` for the exact targets).
 5. **On a gate failure, fix the cause.** Never hand-wave a real smell away. If a detector is genuinely
    wrong about a line, the fix is a per-instance justified allow at the smell
    (`# gate-allow <metric>: <reason>`, with a reason that survives "why is THIS one ok?"), never a
    blanket mute to make a number go down.
-6. **Add a regression test** where the repo has a Python test layer for the behavior, in the same change:
+6. **Add a regression test** next to the code it covers (`spools-and-tools/tests/*.test.mjs`), in the same change:
    it fails on the old behavior and passes on the fix.
 7. **Keep the docs current.** If the change alters what a plugin does or how it is configured, update
    that plugin's `doc/README.md` and its `doc/CHANGELOG.md`.

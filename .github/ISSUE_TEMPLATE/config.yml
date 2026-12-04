@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-or-later
 blank_issues_enabled: false
 contact_links:
   - name: "A problem with the Bespok3d app"
@@ -12,5 +12,5 @@ contact_links:
     url: https://github.com/Bespok3d/main-index/issues/new/choose
     about: "New plugin requests go to the main index."
   - name: "A security problem"
-    url: https://github.com/Bespok3d/u1-tools/security/policy
+    url: https://github.com/Bespok3d/spools-and-tools/security/policy
     about: "Report it privately, the way the security policy says. Do not open a public issue."

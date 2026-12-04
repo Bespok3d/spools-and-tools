@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-or-later
 name: Report a problem
 description: "Something does not work the way it should"
 labels: ["bug"]

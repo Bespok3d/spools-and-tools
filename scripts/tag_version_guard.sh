@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Guard: a `plugin-<name>-v<version>` release tag must name a plugin this repo holds, at the exact
 # version that plugin's manifest declares.
 #

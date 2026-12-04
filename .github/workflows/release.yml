@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: AGPL-3.0-or-later
 name: build-and-release
 
 # Build, test, pack, release, index, and register every plugin in this repo through the one reusable
@@ -44,6 +44,14 @@ jobs:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # The ui-plugin is bundled from src/ into build/, the plugin dir b3-builder packs.
+      - name: Build the plugin into build/
+        run: npm ci && npm run build
+
       - id: release
         uses: Bespok3d/b3-builder@1c4dcd5b89f04d64bfd4b3390fd37ba390f88b9d
         with:
@@ -57,6 +65,7 @@ jobs:
           require-signature: 'true'
           register-commit: 64c6058ae74e81a1eb3c29248369918a7dbec647
           unit: repo
+          source: build
           # Per-repo Actions secret today (GitHub Free cannot org-secret private repos); becomes ONE org
           # secret every repo inherits when the repos go public. See b3-builder README (secrets model).
           signing-key: ${{ secrets.REGISTRY_SIGNING_KEY }}
@@ -66,9 +75,9 @@ jobs:
           # index to learn which plugin id that is. Without it the requirement has no id to resolve to
           # and the build stops rather than publishing a name no registry can serve.
           provider-indexes: https://raw.githubusercontent.com/Bespok3d/main-index/main/index.json
-          list-name: 'U1 Tools'
+          list-name: 'Spools and Tools'
           list-publisher: '679939555819fb5f6423dc68c4388e76bfa9b4e0'
-          list-ref-name: 'U1 Tools'
+          list-ref-name: 'Spools and Tools'
           main-index-repo: Bespok3d/main-index
           # Per-repo Actions secret today (GitHub Free cannot org-secret private repos); becomes ONE org
           # secret every repo inherits when the repos go public. See b3-builder README (secrets model).

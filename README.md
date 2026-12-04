@@ -1,48 +1,54 @@
-# u1-tools
+# spools-and-tools
 
-[![licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
-[![release](https://img.shields.io/github/v/release/Bespok3d/u1-tools)](https://github.com/Bespok3d/u1-tools/releases)
-[![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FBespok3d%2Fu1-tools%2Fmain%2Fu1-tools%2Fmanifest.json&query=%24.version&label=version&color=blue)](u1-tools/manifest.json)
-![printer](https://img.shields.io/badge/printer-Snapmaker%20U1-informational)
+[![licence](https://img.shields.io/badge/licence-AGPL--3.0-blue)](LICENSE)
+[![release](https://img.shields.io/github/v/release/Bespok3d/spools-and-tools)](https://github.com/Bespok3d/spools-and-tools/releases)
+[![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FBespok3d%2Fspools-and-tools%2Fmain%2Fspools-and-tools%2Fmanifest.json&query=%24.version&label=version&color=blue)](spools-and-tools/manifest.json)
+![printer](https://img.shields.io/badge/printer-any%20tool%20changer-informational)
 ![stock firmware](https://img.shields.io/badge/stock%20firmware-no%20flashing-brightgreen)
 
-[Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releases/)
+[Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releasA single-plugin Bespok3d repo: a Spools and Tools panel in Fluidd and Mainsail, for any tool
+changer. It needs the Bespok3d Fluidd or Mainsail plugin, which loads it.
 
-A single-plugin Bespok3d repo: Automated Filament Changer support for the Snapmaker U1's four
-toolheads, the successor of AFC Lite (`afc-lite`), which it replaces. The two cannot be installed
-together.
+- `spools-and-tools`: one card per tool, with the attached tool marked, Attach, Detach, Load and
+  Unload, the spool on each tool and what is left on it. It works on the Snapmaker U1 and on any
+  Klipper tool changer, and uses Spoolman when the UI has it. The AFC panel
+  both UIs carry stays exactly as it is.
 
-- `u1-tools`: ships the `AFC`, `AFC_unit` and `AFC_lane` Klipper extras plus a config that maps the
-  four lanes (E0-E3) to the U1 extruders and filament motion sensors, and adds gcode macros for
-  color, material, vendor, map, spool id, weight, tool change and lane/tool unload. Per-lane state
-  feeds the U1's `SET_PRINT_FILAMENT_CONFIG`.
+What the panel shows and does: [spools-and-tools/doc/README.md](spools-and-tools/doc/README.md).
 
-Klipper restarts on install so the extras and config load.
+## Layout
 
-> Installed on a Snapmaker U1. The lane behaviour is not exercised until a real AFC unit is
-> attached.
+- `src/`: the panel's source. `core/` holds what every printer shares, `printers/` one module per
+  printer (`<producer>-<model>[-<variant>]`), `integrations/` one module per integration, `view/`
+  the panel itself.
+- `spools-and-tools/`: the plugin dir, with its `manifest.json`, `files/`, `doc/` and `tests/`.
+- `build/`: made by the build, never edited, not in git.
 
 ## Build locally
 
-Needs Node.js 20+. Builds run through the shared `Bespok3d/b3-builder` tool:
+Needs Node.js 20+. Two steps: the build fills `build/` with the plugin dir, then the shared
+`Bespok3d/b3-builder` tool packs it.
 
 ```sh
-npm install github:Bespok3d/b3-builder
-npx b3-builder build --source ./u1-tools --atom-repo Bespok3d/u1-tools
-# -> dist/u1-tools-<ver>.b3 + dist/u1-tools.atom.json
+npm install
+npm run build
+# -> build/spools-and-tools/, the plugin dir with the panel bundled into files/ui-modules/
+npm install --no-save github:Bespok3d/b3-builder
+npx b3-builder build --source ./build --atom-repo Bespok3d/spools-and-tools
+# -> dist/spools-and-tools-<ver>.b3 + dist/spools-and-tools.atom.json
 ```
-
-Drop `--source` to build every plugin in the repo at once.
 
 Writing a plugin of your own? Start at the plugin documentation:
 [Bespok3d/b3-builder/doc](https://github.com/Bespok3d/b3-builder/tree/main/doc).
+
+oc).
 
 ## Releasing
 
 Bump a plugin's `manifest.json` `version` and push the tag `plugin-<name>-v<version>` naming that
 plugin and that exact number. A push to `main` publishes nothing, and the run is refused if the tag
 and the manifest disagree. CI runs the `Bespok3d/b3-builder` Action over the whole repo, which packs
-each `.b3`, cuts a release per plugin, assembles this repo's `index.json` sub-list as `U1 Tools`,
+each `.b3`, cuts a release per plugin, assembles this repo's `index.json` sub-list as `Spools and Tools`,
 and registers it in `Bespok3d/main-index` (`lists/<repo>.json`). Secrets: `MAIN_INDEX_TOKEN`
 (contents:write on main-index) and `REGISTRY_SIGNING_KEY` (the org registry key the `b3-builder`
 Action signs each `.b3` and atom with).
@@ -59,23 +65,16 @@ stranded on an abandoned package.
 
 Copyright (C) 2026 unlucio and the Bespok3d contributors
 
-This repo ships code from other projects offered under version 3 of the GNU General Public License,
-with no option to use a later version, so version 3 of that licence covers every file in this repo.
-
-This program is free software: you can redistribute it and/or modify it under the terms of version 3
-of the GNU General Public License as published by the Free Software Foundation.
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
-even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
-Public License for more details.
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+General Public License for more details.
 
-You should have received a copy of the GNU General Public License along with this program. If not,
-see <https://www.gnu.org/licenses/>. The full text is in [LICENSE](LICENSE).
-
-Bespok3d's own code elsewhere is AGPL-3.0-or-later. One licence covering this whole repo is a clarity
-choice, so that nobody has to work out which file carries which terms. Version 3 of the GPL and
-version 3 of the AGPL may be combined in a single work, and section 13 of each licence says so; what
-cannot happen is code offered under version 3 of the GPL alone being re-offered under the AGPL.
+You should have received a copy of the GNU Affero General Public License along with this program. If
+not, see <https://www.gnu.org/licenses/>. The full text is in [LICENSE](LICENSE).
 
 Bespok3d is a project of the Bespok3d Organisation, which is not a legal entity. Copyright is held by
 the individual authors named above.
