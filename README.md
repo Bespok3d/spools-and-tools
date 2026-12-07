@@ -28,14 +28,14 @@ What the panel shows and does: [spools-and-tools/doc/README.md](spools-and-tools
 ## Build locally
 
 Needs Node.js 20+. Two steps: the build fills `build/` with the plugin dir, then the shared
-`Bespok3d/b3-builder` tool packs it.
+`@bespok3d/builder` tool packs it.
 
 ```sh
 npm install
 npm run build
 # -> build/spools-and-tools/, the plugin dir with the panel bundled into files/ui-modules/
-npm install --no-save github:Bespok3d/b3-builder
-npx b3-builder build --source ./build --atom-repo Bespok3d/spools-and-tools
+npm install -g @bespok3d/builder
+b3-builder build --source ./build --atom-repo Bespok3d/spools-and-tools
 # -> dist/spools-and-tools-<ver>.b3 + dist/spools-and-tools.atom.json
 ```
 
