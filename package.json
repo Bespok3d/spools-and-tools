@@ -7,6 +7,7 @@
     "build": "rm -rf build && mkdir -p build/spools-and-tools && cp -R spools-and-tools/manifest.json spools-and-tools/files spools-and-tools/doc build/spools-and-tools/ && esbuild src/index.mjs --bundle --format=esm --legal-comments=none --outfile=build/spools-and-tools/files/ui-modules/spools-and-tools.mjs"
   },
   "devDependencies": {
+    "@bespok3d/tooling": "0.1.1",
     "esbuild": "0.28.2"
   }
 }
