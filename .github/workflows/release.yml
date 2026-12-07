@@ -32,7 +32,7 @@ jobs:
       actions: read
       contents: write   # create releases + commit index.json on this repo
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # full history so the index.json push can rebase on a concurrent update
 
@@ -44,9 +44,9 @@ jobs:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       # The ui-plugin is bundled from src/ into build/, the plugin dir b3-builder packs.
       - name: Build the plugin into build/

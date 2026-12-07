@@ -37,11 +37,11 @@ jobs:
     permissions:
       contents: read  # checkout only: no release, no index commit, no comment (see pr-build-comment.yml)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       # The ui-plugin is bundled from src/ into build/, the plugin dir b3-builder packs.
       - name: Build the plugin into build/
@@ -62,7 +62,7 @@ jobs:
           list-publisher: 'PLACEHOLDER'
           list-ref-name: 'Spools and Tools'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: b3-packages-${{ github.event.repository.name }}
           path: |
@@ -83,7 +83,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: printf '%s' "$PR_NUMBER" > "$RUNNER_TEMP/pr-number.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'pull_request'
         with:
           name: pr-number
