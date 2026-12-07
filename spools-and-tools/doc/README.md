@@ -4,8 +4,35 @@ A **Spools and Tools** panel in Fluidd and Mainsail, for any tool changer. One c
 what the tool holds and lets you attach it, park it, and load or unload its filament. It needs the
 Bespok3d Fluidd or Mainsail plugin, which loads it.
 
-The AFC panel both UIs carry stays exactly as it is. Spools and Tools adds no Klipper extras and
-wraps no print command.
+Spools and Tools gives Klipper an AFC object with one lane per tool, so the print screen of Fluidd and Mainsail asks which tool feeds each of the print's tools before
+the print starts. The stock AFC panel is hidden, since the Spools and Tools panel already shows the
+spools.
+
+## The print screen
+
+When you start a print, Fluidd and Mainsail show their AFC print screen with one lane per tool,
+**E0**, **E1** and so on. Picking a lane for a print tool sets the tool map:
+
+- On the Snapmaker U1 it sets the printer's own tool map, the same map the printer's screen sets.
+- On another tool changer each lane feeds its own tool, and a change of map says that the printer
+  has no tool map.
+- While a print runs or is paused the map does not change.
+
+Spools and Tools and the afc-lite plugin both give an AFC object, so only one of them can be
+installed.
+
+## Auto-load on the Snapmaker U1
+
+The U1 loads a print's filament itself when the filament is not in the tool yet: put the spool on
+and the filament in the tube, and start the print. Started from the printer's screen, the U1 knows
+which extruders the print uses. Started from Fluidd, Mainsail or the slicer, it did not, so it
+loaded nothing.
+
+Spools and Tools now tells the U1 before the print starts. It reads the print tools from the
+file's top, where the slicer lists them, and follows the tool map to the extruders, the map the
+print screen sets. A file with no such list starts as before, without the auto-load.
+
+On another printer the print starts as before.
 
 ## The panel
 
@@ -13,7 +40,13 @@ One card per tool, in tool order:
 
 - The tool's name, **T0**, **T1** and so on, or the extruder's on a printer that names them,
   **E0**, **E1** on the Snapmaker U1. The attached tool is marked. During a print, the print
-  tools the file feeds from this tool come after the name, such as **T3**.
+  tools the file feeds from this tool come after the name, such as **T0** and **T5**, from the
+  start of the print. The one the tool prints now shows plain. The others are grey. Each has a dot
+  in the colour the slicer gave it; the one printing now drops its dot when the spool is that
+  colour. The spool's colour on its tag and in Spoolman both count, and the nearest colour wins,
+  so a spool need not have the slicer's exact colour. When a new spool is loaded, the next two
+  layers of the file and the spool's colour tell which print tool it is for, and the chips switch. When it is not clear, all chips stay grey until the print first
+  changes to one of them.
 - The spool colour, one stripe per colour on a multi colour spool. Click it to change the spool: it
   opens the UI's own spool dialog for that tool. Off without Spoolman.
 - Where the filament is: in the nozzle, ready at the extruder, empty, or not known.
@@ -23,6 +56,13 @@ One card per tool, in tool order:
 - **Attach** picks the tool up; a click on a parked card does the same. **Detach** parks the
   attached tool. Both are off while printing or paused. **Load** and **Unload** move the filament.
   Both are off while printing and work while paused. Load is off on a tool with no filament.
+  To Load or Unload several tools at once, hold Cmd (Ctrl on Windows and Linux) and click the button
+  on each tool; let go of the key and the panel asks before it runs them, one tool after the other.
+  While they run, a bar above the cards shows the tool in turn, and its **Stop** button sends none
+  of the tools still to go; the tool in turn finishes first. Leaving the page stops them the same
+  way. Load and Unload stay off until the run is over. Each step is also written to the browser
+  console, on lines starting with 🧵🖋️.
+  This is off on a printer that can only load the attached tool.
 
 A button shows only when the printer has a command for it.
 
@@ -36,7 +76,7 @@ The panel finds the printer by itself, or you pick it in the plugin's config (**
 | Printer | Tools | Attach / Detach | Load / Unload | Filament |
 | --- | --- | --- | --- | --- |
 | Snapmaker U1 | its four extruders | `PICK_EXTRUDER` / `PARK_EXTRUDER` | `AUTO_FEEDING` | the feeders, then the motion sensors |
-| Generic, a printer with more than one extruder | one per extruder | the `T<n>` macro, else `ACTIVATE_EXTRUDER`; no Detach | both `LOAD_FILAMENT` and `UNLOAD_FILAMENT`, on the attached tool only | a filament sensor named after the extruder |
+| Generic, a printer with more than one extruder | one per extruder | the `T<n>` macro, else `ACTIVATE_EXTRUDER`; no Detach | both `LOAD_FILAMENT` and `UNLOAD_FILAMENT`, on the attached tool only, so never on several tools at once | a filament sensor named after the extruder |
 
 ## Integrations
 
@@ -81,6 +121,8 @@ Open that filament in Spoolman and give it a weight.
 
 - **`spools-and-tools.mjs`**: the panel, as a ui-plugin the Bespok3d Fluidd and Mainsail plugins load.
 - **`spools-and-tools.cfg`**: one empty macro, `_SPOOLS_AND_TOOLS`, that carries the Printer,
-  Integrations and When Spoolman does not answer picked in the config to the panel.
+  Integrations and When Spoolman does not answer picked in the config to the panel. It also turns
+  on the AFC object and the printer's own needs, such as the U1's auto-load.
+- **Klipper extras**: the AFC object with one lane per tool, and the printer's own needs.
 
-Klipper restarts on install so the macro loads.
+Klipper restarts on install so the macro and the extras load.

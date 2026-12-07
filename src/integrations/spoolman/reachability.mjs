@@ -4,6 +4,7 @@
 // while it does not: all of them, the others at once, or the others once the user picks them.
 
 import { WHEN_SPOOLMAN_DOWN } from '../../core/choice.mjs'
+import { CONSOLE_MARK } from '../../core/console-mark.mjs'
 import { spoolman } from './index.mjs'
 
 const STATUS_PATH = 'server/spoolman/status'
@@ -54,7 +55,7 @@ function askSpoolmanStatus (api, spoolmanLink, isWatched, statusWatch) {
 
 function warnUnlessDropped (signal, error) {
   if (signal.aborted) return
-  console.warn('Spools and Tools: Spoolman status read failed', error)
+  console.warn(`${CONSOLE_MARK} Spoolman status read failed`, error)
 }
 
 // A Moonraker with no Spoolman set up answers 404: Spoolman cannot answer through it either.

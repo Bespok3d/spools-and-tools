@@ -4,7 +4,8 @@
 // attaches a tool with the printer's own T<n> macro, or with Klipper's ACTIVATE_EXTRUDER, and loads
 // or unloads the attached tool with LOAD_FILAMENT and UNLOAD_FILAMENT when printer.cfg defines them.
 // A filament sensor named after an extruder tells whether filament is at that extruder; it cannot
-// tell whether the filament reaches the nozzle, so both Load and Unload are offered.
+// tell whether the filament reaches the nozzle, so both Load and Unload are offered. Load and Unload
+// work on the attached tool only, so they cannot run on several tools at once.
 
 import { isRegistered } from '../core/printing.mjs'
 
@@ -18,7 +19,8 @@ export const generic = Object.freeze({
   attach: (printer, tool) => (isRegistered(printer, tool.name) ? tool.name : `ACTIVATE_EXTRUDER EXTRUDER=${tool.extruder}`),
   detach: () => null,
   load: (printer, tool) => attachedToolCommand(printer, tool, 'LOAD_FILAMENT'),
-  unload: (printer, tool) => attachedToolCommand(printer, tool, 'UNLOAD_FILAMENT')
+  unload: (printer, tool) => attachedToolCommand(printer, tool, 'UNLOAD_FILAMENT'),
+  autoFilament: false
 })
 
 function extruderNames (printer) {

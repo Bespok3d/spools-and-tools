@@ -16,8 +16,14 @@ for any tool changer, loaded as a ui-plugin by the Bespok3d Fluidd and Mainsail 
 source is in `src/` (a common `core/`, one module per printer in `printers/`, one per integration in
 `integrations/`, the panel in `view/`). `npm run build` bundles it into `build/spools-and-tools/`, the
 plugin dir b3-builder packs. The plugin also places one config file holding an empty macro that
-carries the picked printer and integrations to the panel. It ships no Klipper extras and never
-touches the AFC panel.
+carries the picked printer and integrations to the panel, and an `[AFC]` section. Three Klipper
+extras in `spools-and-tools/files/extras/` give Klipper an AFC object with one lane per tool, so the
+UIs' AFC print screen maps a print's tools; the object asks both UIs to hide the stock AFC panel.
+They come from paxx12's afc-lite overlay (GPL-3.0) and conflict with the afc-lite plugin.
+Two more extras hold the printer quirks on the Klipper side, one module per printer the way
+`src/printers/` has one: `spools_and_tools_quirks.py` picks the module that finds its printer,
+and `spools_and_tools_quirk_snapmaker_u1.py` wraps `SDCARD_PRINT_FILE` so the U1 knows the print's
+extruders and auto-loads them.
 
 Read `README.md` for the repo's layout, build, and release mechanics before you change anything.
 
@@ -68,7 +74,7 @@ templates and places the files, wires the symlinks, and restarts the named servi
    `git submodule sync --recursive && git submodule update --init --recursive` first
    (CONTRIBUTING.md has the whole setup).
    The gate runs the shared workspace detectors (workflow-pinning, the em-dash guard, shellcheck),
-   the panel's node tests, the build, and ruff and pytest over the one Python test (see
+   the panel's node tests, the build, and ruff and pytest over the Klipper extras and their tests (see
    `scripts/check.sh` for the exact targets).
 5. **On a gate failure, fix the cause.** Never hand-wave a real smell away. If a detector is genuinely
    wrong about a line, the fix is a per-instance justified allow at the smell

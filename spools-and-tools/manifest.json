@@ -5,7 +5,7 @@
   "license": "https://github.com/Bespok3d/spools-and-tools/blob/dev/spools-and-tools/doc/LICENSE",
   "author": "bespoked",
   "min_daemon_version": "0.16.0",
-  "description": "A panel in Fluidd and Mainsail for any tool changer: one card per tool, with the attached tool marked, Attach, Detach, Load and Unload buttons, the spool on each tool picked in the UI's own spool dialog, and the print tools each tool feeds. The printer is detected or picked in the config (Snapmaker U1, or any Klipper tool changer), and so are the integrations (Spoolman). The AFC panel both UIs carry stays as it is.",
+  "description": "A panel in Fluidd and Mainsail for any tool changer: one card per tool, with the attached tool marked, Attach, Detach, Load and Unload buttons, the spool on each tool picked in the UI's own spool dialog, and the print tools each tool feeds. The printer is detected or picked in the config (Snapmaker U1, or any Klipper tool changer), and so are the integrations (Spoolman). The tools also show as AFC lanes, so the print screen of Fluidd and Mainsail maps a print's tools to the spools before it starts; the stock AFC panel is hidden, since the Spools and Tools panel already shows the spools. On the Snapmaker U1, a print started from Fluidd, Mainsail or the slicer tells the printer which extruders it uses, so the printer loads their filament itself.",
   "tagline": "A Spools and Tools panel for any tool changer.",
   "category": "filament",
   "channel": "testing",
@@ -20,7 +20,9 @@
       "cardinality": "many"
     }
   ],
-  "conflicts": [],
+  "conflicts": [
+    "afc-lite"
+  ],
   "requires": {
     "capabilities": [
       "klipper-generic"
@@ -71,12 +73,33 @@
     }
   ],
   "permissions": [
+    "klipper-extra",
     "klipper-config",
     "ui-module",
     "restart"
   ],
   "install": {
     "place": [
+      {
+        "class": "klipper-extra",
+        "src": "files/extras/AFC.py"
+      },
+      {
+        "class": "klipper-extra",
+        "src": "files/extras/spools_and_tools_afc_lane.py"
+      },
+      {
+        "class": "klipper-extra",
+        "src": "files/extras/spools_and_tools_afc_unit.py"
+      },
+      {
+        "class": "klipper-extra",
+        "src": "files/extras/spools_and_tools_quirks.py"
+      },
+      {
+        "class": "klipper-extra",
+        "src": "files/extras/spools_and_tools_quirk_snapmaker_u1.py"
+      },
       {
         "class": "klipper-config",
         "src": "files/cfg/klipper/spools-and-tools.cfg.tmpl",
@@ -95,5 +118,5 @@
   },
   "conflict_resolutions": [],
   "files": [],
-  "attributions": "# Attributions - spools-and-tools\n\n**Plugin author:** Bespok3d\n\nA Spools and Tools panel for Fluidd and Mainsail.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| Lucide icons | Lucide contributors | ISC | no | yes |\n\nThe panel draws a few Lucide icon shapes, copied into its bundled file.\n"
+  "attributions": "# Attributions - spools-and-tools\n\n**Plugin author:** Bespok3d\n\nA Spools and Tools panel for Fluidd and Mainsail.\n\n| Upstream project | Author | Licence | Needed at runtime | Code ships in this package |\n| --- | --- | --- | --- | --- |\n| Lucide icons | Lucide contributors | ISC | no | yes |\n| Extended Firmware overlay `31-feature-afc-lite` | paxx12 | GPL-3.0 | no | yes |\n\nThe panel draws a few Lucide icon shapes, copied into its bundled file.\n\nThe Klipper extras `AFC.py`, `spools_and_tools_afc_lane.py` and `spools_and_tools_afc_unit.py`\nare built from the Extended Firmware overlay `31-feature-afc-lite` (paxx12), GPL-3.0, changed\nhere to give one lane per tool of any tool changer.\n"
 }

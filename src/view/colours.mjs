@@ -18,6 +18,12 @@ export function spoolColours (tool, spool) {
   return coloursOnTag.length > coloursInSpoolman.length ? coloursOnTag : coloursInSpoolman
 }
 
+// Matching a spool to a sliced colour weighs every colour it is known by: the tag and Spoolman may
+// each name it differently, and either may be the one the slicer wrote.
+export function spoolMatchColours (tool, spool) {
+  return [...hexColours(tool.tag?.colours ?? []), ...spoolmanColours(spool)]
+}
+
 // Both UIs keep Spoolman's own spool record: one colour in color_hex, or several in
 // multi_color_hexes as one comma separated text. Only Fluidd's getters add a colors list, so the
 // record itself is read.

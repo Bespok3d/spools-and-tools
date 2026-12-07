@@ -6,3 +6,12 @@ variable_printer_module: "$SPOOLS_AND_TOOLS_PRINTER"
 variable_integrations: "$SPOOLS_AND_TOOLS_INTEGRATIONS"
 variable_spoolman_unreachable: "$SPOOLS_AND_TOOLS_SPOOLMAN_UNREACHABLE"
 gcode:
+
+# Every tool as an AFC lane, so the Fluidd and Mainsail AFC print screens can map a print's tools
+# to the spools before it starts. Built from the printer's [extruder] sections; it takes no options.
+[AFC]
+
+# What this printer needs on the Klipper side, found by itself. On the Snapmaker U1: a print started
+# from Fluidd, Mainsail or the slicer tells the printer which extruders it uses, so the printer
+# loads their filament itself. A printer with nothing found is left as it is. It takes no options.
+[spools_and_tools_quirks]

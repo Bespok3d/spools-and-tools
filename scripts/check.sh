@@ -47,9 +47,9 @@ build_fills_package_dir() {
 
 b3d_python_tools
 
-# The plugin ships no Python; the one Python test checks the images its doc links to.
+# The Python is the Klipper AFC object (files/extras) and its tests, plus the doc image check.
 run_check "pytest"  pytest_in_dir "$PLUGIN_DIR" tests
-run_check "ruff"    ruff_in_dir "$PLUGIN_DIR" tests
+run_check "ruff"    ruff_in_dir "$PLUGIN_DIR" files tests
 run_check "ui-plugin tests" node --test "$PLUGIN_DIR"/tests/*.test.mjs
 run_check "build fills build/spools-and-tools" build_fills_package_dir
 

@@ -8,6 +8,10 @@ import assert from 'node:assert/strict'
 
 import spoolsAndTools from '../../src/index.mjs'
 import { APP_ROOT_LAYER } from '../../src/view/app-root-layer.mjs'
+import { stopWatchingPickKeys, watchPickKeys } from '../../src/view/filament-pick.mjs'
+import { stopRunOnLeave } from '../../src/view/filament-run.mjs'
+import { loadPrintFile, playOnAttach, playOnFilamentChange, setupInPlay, toolFilaments } from '../../src/view/print-play.mjs'
+import { onSpoolMarks, toolSpoolMarks } from '../../src/view/spool-left.mjs'
 import { SPOOLMAN_DOWN, USE_OTHER_SOURCES } from '../../src/view/spoolman-warning.mjs'
 
 const RED_SPOOL = { id: 4, remaining_weight: 250, initial_weight: 500, filament: { name: 'Red', vendor: { name: 'Acme' }, material: 'PLA', color_hex: 'FF0000' } }
@@ -271,4 +275,530 @@ test('try-others leaves Spoolman at once, nothing keeps it, neither warns', () =
 
 test('with Spoolman answering, the panel shows no warning', () => {
   assert.equal(nodesWithRole(draw(panelOf(fakeApi(TWO_TOOL_PRINTER))), 'alert').length, 0)
+})
+
+function printToolChips (tree) {
+  return allNodes(tree).filter(node => node.data?.attrs?.['data-print-tool'])
+}
+
+test('the print tool in play in its spool colour shows plain with no dot, the others grey with their sliced colour', () => {
+  const panel = panelOf(fakeApi(TWO_TOOL_PRINTER))
+  panel.fileTools = [0, 1]
+  panel.slicedColours = ['#ff0000', '#00ff00']
+  panel.play = { T0: { inPlay: 'T0', done: [] } }
+  const chips = printToolChips(draw(panel))
+  assert.deepEqual(chips.map(chip => [chip.data.attrs['data-print-tool'], chip.data.attrs['data-prints-now']]), [['T0', 'true'], ['T1', 'false']])
+  assert.equal(nodeWithAttr(chips[0], 'data-sliced-colour'), undefined)
+  assert.equal(nodeWithAttr(chips[1], 'data-sliced-colour').data.attrs['data-sliced-colour'], '#00ff00')
+})
+
+test('the print tool in play in another colour than its spool keeps its sliced colour dot', () => {
+  const panel = panelOf(fakeApi(TWO_TOOL_PRINTER))
+  panel.fileTools = [0, 1]
+  panel.slicedColours = ['#0000ff', '#ff0000']
+  panel.play = { T0: { inPlay: 'T0', done: [] } }
+  const printingChip = printToolChips(draw(panel))[0]
+  assert.equal(printingChip.data.attrs['data-prints-now'], 'true')
+  assert.equal(nodeWithAttr(printingChip, 'data-sliced-colour').data.attrs['data-sliced-colour'], '#0000ff')
+})
+
+test('the print tool in play nearest its spool colour shows no dot, though the digits differ', () => {
+  const panel = panelOf(fakeApi(TWO_TOOL_PRINTER))
+  panel.fileTools = [0, 1]
+  panel.slicedColours = ['#f00a0a', '#00ff00']
+  panel.play = { T0: { inPlay: 'T0', done: [] } }
+  assert.equal(nodeWithAttr(printToolChips(draw(panel))[0], 'data-sliced-colour'), undefined)
+})
+
+test('the dot weighs only the colours the file prints, not every filament of the project', () => {
+  const panel = panelOf(fakeApi(TWO_TOOL_PRINTER))
+  panel.fileTools = [0]
+  panel.slicedColours = ['#cc0000', '#ff0000']
+  panel.play = { T0: { inPlay: 'T0', done: [] } }
+  assert.equal(nodeWithAttr(printToolChips(draw(panel))[0], 'data-sliced-colour'), undefined)
+})
+
+test('a load mid print reads the next layers at the print cursor and updates that tool only', async () => {
+  const printer = { ...TWO_TOOL_PRINTER, print_stats: { state: 'printing', filename: 'cube.gcode' }, virtual_sdcard: { file_position: 500 } }
+  const reads = []
+  const panel = panelOf(fakeApi(printer))
+  panel.$options.spoolsAndTools.api.moonrakerFetch = (path, options) => { reads.push(options.headers.Range); return Promise.resolve({ ok: true, text: () => Promise.resolve('T0\n') }) }
+  const keptPlay = { inPlay: null, done: [] }
+  panel.fileTools = [0, 1]
+  panel.printFileReads = new AbortController()
+  panel.play = { T1: keptPlay }
+  playOnFilamentChange(panel, { T0: 'ready', T1: 'ready' }, { T0: 'empty', T1: 'ready' })
+  await new Promise(setImmediate)
+  assert.deepEqual(reads, ['bytes=500-262643'])
+  assert.deepEqual(panel.play.T0, { inPlay: 'T0', done: [] })
+  assert.equal(panel.play.T1, keptPlay)
+})
+
+function settledReads () {
+  return new Promise(setImmediate).then(() => new Promise(setImmediate))
+}
+
+test('a refused colour read still shows the print tools, and says why', async () => {
+  const printer = { ...TWO_TOOL_PRINTER, print_stats: { state: 'printing', filename: 'cube.gcode' }, virtual_sdcard: { file_position: 0, file_size: 900 } }
+  const notices = []
+  const panel = panelOf(fakeApi(printer))
+  panel.$options.spoolsAndTools.api.notify = notice => notices.push(notice)
+  panel.$options.spoolsAndTools.api.moonrakerFetch = (path, options) => Promise.resolve(options.headers.Range === 'bytes=-131072' ? { ok: false, status: 404 } : { ok: true, text: () => Promise.resolve('; filament: 1,2\nT0\n') })
+  loadPrintFile(panel, 'cube.gcode')
+  await settledReads()
+  assert.deepEqual(panel.fileTools, [0, 1])
+  assert.deepEqual(panel.slicedColours, [])
+  assert.deepEqual(notices, ['Cannot read cube.gcode: 404'])
+})
+
+test('a refused read of the next layers still settles the attached tool from its tool change', async () => {
+  const printer = { ...TWO_TOOL_PRINTER, print_stats: { state: 'printing', filename: 'cube.gcode' }, virtual_sdcard: { file_position: 70000, file_size: 900000 } }
+  const notices = []
+  const panel = panelOf(fakeApi(printer))
+  panel.$options.spoolsAndTools.api.notify = notice => notices.push(notice)
+  panel.$options.spoolsAndTools.api.moonrakerFetch = (path, options) => Promise.resolve(readOnRange(options.headers.Range))
+  loadPrintFile(panel, 'cube.gcode')
+  await settledReads().then(settledReads)
+  assert.deepEqual(notices, ['Cannot read cube.gcode: 500'])
+  assert.deepEqual(panel.play.T1, { inPlay: 'T1', done: [] })
+})
+
+function readOnRange (byteRange) {
+  if (byteRange === 'bytes=70000-332143') return { ok: false, status: 500 }
+  if (byteRange === 'bytes=4464-71023') return { ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode('G1 X1\nT1\n').buffer) }
+  return { ok: true, text: () => Promise.resolve('; filament: 1,2\n') }
+}
+
+test('a load on the attached tool that the clues leave open takes the print tool its tool change named', async () => {
+  const printer = { ...TWO_TOOL_PRINTER, print_stats: { state: 'printing', filename: 'cube.gcode' }, virtual_sdcard: { file_position: 70000, file_size: 900000 } }
+  const reads = []
+  const panel = panelOf(fakeApi(printer))
+  panel.$options.spoolsAndTools.api.moonrakerFetch = (path, options) => { reads.push(options.headers.Range); return Promise.resolve(loadReadOnRange(options.headers.Range)) }
+  panel.fileTools = [0, 1]
+  panel.printFileReads = new AbortController()
+  panel.play = { T1: { inPlay: 'T1', done: [] } }
+  playOnFilamentChange(panel, { T0: 'ready', T1: 'ready' }, { T0: 'ready', T1: 'empty' })
+  await settledReads()
+  assert.deepEqual(reads, ['bytes=70000-332143', 'bytes=4464-71023'])
+  assert.deepEqual(panel.play.T1, { inPlay: 'T1', done: ['T1'] })
+})
+
+function loadReadOnRange (byteRange) {
+  if (byteRange === 'bytes=4464-71023') return { ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode('G1 X1\nT1\n').buffer) }
+  return { ok: true, text: () => Promise.resolve('G0 X1 Y1\n') }
+}
+
+function attachPanel (playOfAttachedTool, reads) {
+  const printer = { ...TWO_TOOL_PRINTER, print_stats: { state: 'printing', filename: 'cube.gcode' }, virtual_sdcard: { file_position: 70000 } }
+  const panel = panelOf(fakeApi(printer))
+  panel.$options.spoolsAndTools.api.moonrakerFetch = (path, options) => { reads.push(options.headers.Range); return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode('G1 X1\nT1\n').buffer) }) }
+  panel.fileTools = [0, 1]
+  panel.printFileReads = new AbortController()
+  panel.play = { T0: { inPlay: null, done: [] }, T1: playOfAttachedTool }
+  return panel
+}
+
+test('an attached tool with no print tool in play takes the one its tool change named', async () => {
+  const reads = []
+  const panel = attachPanel({ inPlay: null, done: [] }, reads)
+  playOnAttach(panel)
+  await settledReads()
+  assert.deepEqual(reads, ['bytes=4464-71023'])
+  assert.deepEqual(panel.play.T1, { inPlay: 'T1', done: [] })
+  assert.deepEqual(panel.play.T0, { inPlay: null, done: [] })
+})
+
+test('an attached tool with its print tool in play reads nothing', async () => {
+  const reads = []
+  const settled = { inPlay: 'T1', done: [] }
+  const panel = attachPanel(settled, reads)
+  playOnAttach(panel)
+  await settledReads()
+  assert.deepEqual(reads, [])
+  assert.equal(panel.play.T1, settled)
+})
+
+test('a load at the end of the file reads nothing', async () => {
+  const printer = { ...TWO_TOOL_PRINTER, print_stats: { state: 'printing', filename: 'cube.gcode' }, virtual_sdcard: { file_position: 900, file_size: 900 } }
+  const reads = []
+  const panel = panelOf(fakeApi(printer))
+  panel.$options.spoolsAndTools.api.moonrakerFetch = (path, options) => { reads.push(options.headers.Range); return Promise.resolve({ ok: true, text: () => Promise.resolve('') }) }
+  panel.fileTools = [0, 1]
+  panel.printFileReads = new AbortController()
+  playOnFilamentChange(panel, { T0: 'ready', T1: 'ready' }, { T0: 'empty', T1: 'ready' })
+  await settledReads()
+  assert.deepEqual(reads, [])
+})
+
+// A U1 mid print: E2 holds the gold spool and prints T2, with T4 mapped onto it for later; the next
+// layers still print T2.
+const GOLD_TAG = Object.freeze({ vendor: 'Zyoro', material: 'PLA', subType: 'Silk', colour: 'D3AF37FF' })
+const RAINBOW_TAG = Object.freeze({ vendor: 'eSun', material: 'PLA', subType: 'Rainbow', colour: 'E040FBFF' })
+const NO_TAG = Object.freeze({ vendor: 'NONE', material: 'NONE', subType: 'NONE', colour: 'FFFFFFFF' })
+
+function taskOfE2 (spoolIsIn, tag) {
+  return {
+    extruder_map_table: [0, 1, 2, 3, 2],
+    filament_exist: [false, false, spoolIsIn, false],
+    filament_vendor: ['NONE', 'NONE', tag.vendor, 'NONE'],
+    filament_type: ['NONE', 'NONE', tag.material, 'NONE'],
+    filament_sub_type: ['NONE', 'NONE', tag.subType, 'NONE'],
+    filament_color_rgba: ['FFFFFFFF', 'FFFFFFFF', tag.colour, 'FFFFFFFF']
+  }
+}
+
+function goldPrintPanel () {
+  const printer = {
+    extruder: { state: 'PARKED' },
+    extruder1: { state: 'ACTIVATE' },
+    extruder2: { state: 'PARKED' },
+    extruder3: { state: 'PARKED' },
+    print_stats: { state: 'printing', filename: 'cube.gcode' },
+    virtual_sdcard: { file_position: 500, file_size: 900000 },
+    gcode: { commands: {} },
+    print_task_config: taskOfE2(true, GOLD_TAG)
+  }
+  const api = fakeApi(printer)
+  const panel = panelOf(api)
+  api.moonrakerFetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve('T2\n') })
+  panel.fileTools = [2, 4]
+  panel.slicedColours = ['', '', '#d3af37', '', '#00ff00']
+  panel.printFileReads = new AbortController()
+  panel.play = { T2: { inPlay: 'T2', done: [] } }
+  seeSpools(panel)
+  return { panel, printer }
+}
+
+// The order the panel's watches run in: the spool marks, then the filament.
+function changeE2 (panel, printer, spoolIsIn, tag) {
+  const filamentBefore = toolFilaments(panel)
+  printer.print_task_config = taskOfE2(spoolIsIn, tag)
+  seeSpools(panel)
+  playOnFilamentChange(panel, toolFilaments(panel), filamentBefore)
+}
+
+function seeSpools (panel) {
+  onSpoolMarks(panel, toolSpoolMarks(panel, setupInPlay(panel)))
+}
+
+test('another spool loaded where the one taken out still prints is a swap', async () => {
+  const { panel, printer } = goldPrintPanel()
+  changeE2(panel, printer, false, NO_TAG)
+  changeE2(panel, printer, true, RAINBOW_TAG)
+  await settledReads()
+  assert.deepEqual(panel.play.T2, { inPlay: 'T4', done: ['T2'] })
+})
+
+test('a load kept as a reseat before the tag is read swaps when the tag names another spool', async () => {
+  const { panel, printer } = goldPrintPanel()
+  const goldPlay = panel.play.T2
+  changeE2(panel, printer, false, NO_TAG)
+  changeE2(panel, printer, true, NO_TAG)
+  await settledReads()
+  assert.equal(panel.play.T2, goldPlay)
+  printer.print_task_config = taskOfE2(true, RAINBOW_TAG)
+  seeSpools(panel)
+  assert.deepEqual(panel.play.T2, { inPlay: 'T4', done: ['T2'] })
+  assert.deepEqual(panel.loadsAwaitingSpool, {})
+})
+
+test('the same spool put back stays a reseat once its tag is read', async () => {
+  const { panel, printer } = goldPrintPanel()
+  const goldPlay = panel.play.T2
+  changeE2(panel, printer, false, NO_TAG)
+  changeE2(panel, printer, true, NO_TAG)
+  await settledReads()
+  printer.print_task_config = taskOfE2(true, GOLD_TAG)
+  seeSpools(panel)
+  assert.equal(panel.play.T2, goldPlay)
+  assert.deepEqual(panel.loadsAwaitingSpool, {})
+})
+
+// Two U1 tools with a spool in the feeder and none at the nozzle, so both offer Load.
+const U1_TWO_SPOOLS_IN = {
+  ...TWO_TOOL_PRINTER,
+  print_task_config: { filament_exist: [true, true] },
+  'filament_motion_sensor e0_filament': { filament_detected: false },
+  'filament_motion_sensor e1_filament': { filament_detected: false }
+}
+const CMD_CLICK = { metaKey: true }
+const CTRL_CLICK = { ctrlKey: true }
+
+// The page the panel lives in, holding the key and focus listeners the panel adds.
+function panelInPage (api) {
+  const listeners = {}
+  const page = {
+    addEventListener: (eventName, listener) => { listeners[eventName] = listener },
+    removeEventListener: (eventName, listener) => { if (listeners[eventName] === listener) delete listeners[eventName] }
+  }
+  const panel = panelOf(api)
+  panel.$el = { ownerDocument: { defaultView: page } }
+  watchPickKeys(panel)
+  return { panel, listeners }
+}
+
+function clickLoad (panel, cardPosition, event) {
+  buttonsLabelled(draw(panel), 'Load')[cardPosition].data.on.click(event)
+}
+
+function settled () {
+  return new Promise(resolve => setImmediate(resolve))
+}
+
+function confirmLoadOnBoth (panel, listeners) {
+  clickLoad(panel, 0, CMD_CLICK)
+  clickLoad(panel, 1, CMD_CLICK)
+  listeners.keyup({ key: 'Meta' })
+  textButtonsLabelled(nodesWithRole(draw(panel), 'dialog')[0], 'Load')[0].data.on.click()
+}
+
+// Each command stays running until the test finishes it.
+function holdCommands (api) {
+  const finishCommands = []
+  api.gcode = script => { api.sentScripts.push(script); return new Promise(resolve => finishCommands.push(resolve)) }
+  return finishCommands
+}
+
+function consoleLines (consoleMethod) {
+  return consoleMethod.mock.calls.map(call => call.arguments[0])
+}
+
+function runBar (panel) {
+  return nodesWithRole(draw(panel), 'status')[0]
+}
+
+test('a plain click on Load sends it at once', () => {
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const { panel } = panelInPage(api)
+  clickLoad(panel, 1, {})
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=1 LOAD=1'])
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+})
+
+test('Cmd or Ctrl clicks pick tools for Load, mark their buttons and send nothing yet', () => {
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const { panel } = panelInPage(api)
+  clickLoad(panel, 1, CMD_CLICK)
+  clickLoad(panel, 0, CTRL_CLICK)
+  assert.deepEqual(buttonsLabelled(draw(panel), 'Load').map(button => button.data.attrs['aria-pressed']), ['true', 'true'])
+  assert.deepEqual(api.sentScripts, [])
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+})
+
+test('letting go of the key asks, and the confirm loads every picked tool in turn, in tool order', async (context) => {
+  context.mock.method(console, 'info', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const { panel, listeners } = panelInPage(api)
+  clickLoad(panel, 1, CMD_CLICK)
+  clickLoad(panel, 0, CMD_CLICK)
+  listeners.keyup({ key: 'Meta' })
+  const dialog = nodesWithRole(draw(panel), 'dialog')[0]
+  assert.match(nodeText(dialog), /Load E0, E1\?/)
+  textButtonsLabelled(dialog, 'Load')[0].data.on.click()
+  await settled()
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=0 LOAD=1', 'AUTO_FEEDING EXTRUDER=1 LOAD=1'])
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+})
+
+test('Cancel drops the pick and sends nothing', () => {
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const { panel, listeners } = panelInPage(api)
+  clickLoad(panel, 0, CMD_CLICK)
+  listeners.keyup({ key: 'Control' })
+  textButtonsLabelled(nodesWithRole(draw(panel), 'dialog')[0], 'Cancel')[0].data.on.click()
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+  assert.deepEqual(buttonsLabelled(draw(panel), 'Load').map(button => button.data.attrs['aria-pressed']), ['false', 'false'])
+  assert.deepEqual(api.sentScripts, [])
+})
+
+test('a key let go with no tool picked, or another key, asks nothing; leaving the page drops the pick', () => {
+  const { panel, listeners } = panelInPage(fakeApi(U1_TWO_SPOOLS_IN))
+  listeners.keyup({ key: 'Meta' })
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+  clickLoad(panel, 0, CMD_CLICK)
+  listeners.keyup({ key: 'Shift' })
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+  listeners.blur()
+  listeners.keyup({ key: 'Meta' })
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+})
+
+test('leaving the page keeps a confirm already open', () => {
+  const { panel, listeners } = panelInPage(fakeApi(U1_TWO_SPOOLS_IN))
+  clickLoad(panel, 0, CMD_CLICK)
+  listeners.keyup({ key: 'Meta' })
+  listeners.blur()
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 1)
+})
+
+test('a key let go before the mouse button still picks the tool, and asks at once', () => {
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const { panel, listeners } = panelInPage(api)
+  listeners.mousedown(CMD_CLICK)
+  listeners.keyup({ key: 'Meta' })
+  clickLoad(panel, 1, {})
+  listeners.click()
+  assert.deepEqual(api.sentScripts, [])
+  assert.match(nodeText(nodesWithRole(draw(panel), 'dialog')[0]), /Load E1\?/)
+})
+
+test('a click after a pick press is done sends plainly', () => {
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const { panel, listeners } = panelInPage(api)
+  listeners.mousedown(CMD_CLICK)
+  listeners.click()
+  clickLoad(panel, 0, {})
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=0 LOAD=1'])
+})
+
+test('a print started during the run stops the Loads still to go', async (context) => {
+  const consoleInfo = context.mock.method(console, 'info', () => {})
+  const printer = { ...U1_TWO_SPOOLS_IN, print_stats: { state: 'standby' } }
+  const api = fakeApi(printer)
+  api.gcode = script => { api.sentScripts.push(script); printer.print_stats = { state: 'printing', filename: 'part.gcode' }; return Promise.resolve() }
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  await settled()
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=0 LOAD=1'])
+  assert.ok(consoleLines(consoleInfo).includes('🧵🖋️ Load E1: skipped, it cannot Load now'))
+})
+
+test('the first command the printer refuses stops the rest and shows why', async (context) => {
+  context.mock.method(console, 'info', () => {})
+  const consoleWarn = context.mock.method(console, 'warn', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const notices = []
+  api.gcode = script => { api.sentScripts.push(script); return Promise.reject(new Error('Feeder jammed')) }
+  api.notify = notice => notices.push(notice)
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  await settled()
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=0 LOAD=1'])
+  assert.deepEqual(notices, ['Load E0 failed: Feeder jammed'])
+  assert.deepEqual(consoleLines(consoleWarn), ['🧵🖋️ Load E0 failed: Feeder jammed; not sent: E1'])
+  assert.equal(runBar(panel), undefined)
+})
+
+test('each step of the run goes to the console, on lines starting with the Spools and Tools mark', async (context) => {
+  const consoleInfo = context.mock.method(console, 'info', () => {})
+  const { panel, listeners } = panelInPage(fakeApi(U1_TWO_SPOOLS_IN))
+  confirmLoadOnBoth(panel, listeners)
+  await settled()
+  assert.deepEqual(consoleLines(consoleInfo), [
+    '🧵🖋️ Load E0, E1: start',
+    '🧵🖋️ Load E0 (1 of 2): AUTO_FEEDING EXTRUDER=0 LOAD=1',
+    '🧵🖋️ Load E1 (2 of 2): AUTO_FEEDING EXTRUDER=1 LOAD=1',
+    '🧵🖋️ Load done'
+  ])
+})
+
+test('while the Loads run, a bar shows the tool in turn, and goes when they are done', async (context) => {
+  context.mock.method(console, 'info', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const finishCommands = holdCommands(api)
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  assert.equal(nodeText(runBar(panel)), 'Load E0, 1 of 2.Stop')
+  finishCommands[0]()
+  await settled()
+  assert.equal(nodeText(runBar(panel)), 'Load E1, 2 of 2.Stop')
+  finishCommands[1]()
+  await settled()
+  assert.equal(runBar(panel), undefined)
+})
+
+test('Stop lets the tool in turn finish and sends none of the rest', async (context) => {
+  const consoleInfo = context.mock.method(console, 'info', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const finishCommands = holdCommands(api)
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  textButtonsLabelled(runBar(panel), 'Stop')[0].data.on.click()
+  assert.equal(nodeText(runBar(panel)), 'Load E0, 1 of 2. Stopping after this one.')
+  finishCommands[0]()
+  await settled()
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=0 LOAD=1'])
+  assert.equal(runBar(panel), undefined)
+  assert.equal(consoleLines(consoleInfo).at(-1), '🧵🖋️ Load stopped by the user; not sent: E1')
+})
+
+test('a refused last command names no tool left to send', async (context) => {
+  context.mock.method(console, 'info', () => {})
+  const consoleWarn = context.mock.method(console, 'warn', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  api.gcode = script => { api.sentScripts.push(script); return api.sentScripts.length === 2 ? Promise.reject(new Error('Feeder jammed')) : Promise.resolve() }
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  await settled()
+  assert.deepEqual(consoleLines(consoleWarn), ['🧵🖋️ Load E1 failed: Feeder jammed'])
+})
+
+test('while the Loads run, Load stays off on every tool, so no second run mixes in', async (context) => {
+  context.mock.method(console, 'info', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const finishCommands = holdCommands(api)
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  assert.deepEqual(buttonsLabelled(draw(panel), 'Load').map(button => button.data.attrs.disabled), [true, true])
+  finishCommands[0]()
+  await settled()
+  finishCommands[1]()
+  await settled()
+  assert.deepEqual(buttonsLabelled(draw(panel), 'Load').map(button => button.data.attrs.disabled), [false, false])
+})
+
+test('leaving the page stops the run after the tool in turn', async (context) => {
+  const consoleInfo = context.mock.method(console, 'info', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const finishCommands = holdCommands(api)
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  stopRunOnLeave(panel)
+  finishCommands[0]()
+  await settled()
+  assert.deepEqual(api.sentScripts, ['AUTO_FEEDING EXTRUDER=0 LOAD=1'])
+  assert.equal(consoleLines(consoleInfo).at(-1), '🧵🖋️ Load stopped by leaving the page; not sent: E1')
+})
+
+test('Stop pressed while the last tool runs is noted when it is done', async (context) => {
+  const consoleInfo = context.mock.method(console, 'info', () => {})
+  const api = fakeApi(U1_TWO_SPOOLS_IN)
+  const finishCommands = holdCommands(api)
+  const { panel, listeners } = panelInPage(api)
+  confirmLoadOnBoth(panel, listeners)
+  finishCommands[0]()
+  await settled()
+  textButtonsLabelled(runBar(panel), 'Stop')[0].data.on.click()
+  finishCommands[1]()
+  await settled()
+  assert.equal(consoleLines(consoleInfo).at(-1), '🧵🖋️ Load done; stopped by the user with the last tool already sent')
+})
+
+test('a confirm whose tools can no longer Load starts no run', (context) => {
+  const consoleInfo = context.mock.method(console, 'info', () => {})
+  const printer = { ...U1_TWO_SPOOLS_IN }
+  const api = fakeApi(printer)
+  const { panel, listeners } = panelInPage(api)
+  clickLoad(panel, 0, CMD_CLICK)
+  listeners.keyup({ key: 'Meta' })
+  const loadButton = textButtonsLabelled(nodesWithRole(draw(panel), 'dialog')[0], 'Load')[0]
+  printer.print_stats = { state: 'printing', filename: 'part.gcode' }
+  loadButton.data.on.click()
+  assert.deepEqual(api.sentScripts, [])
+  assert.equal(runBar(panel), undefined)
+  assert.deepEqual(consoleLines(consoleInfo), ['🧵🖋️ Load: no picked tool can Load now'])
+})
+
+test('a printer that turns multi Load off sends a Cmd click at once', () => {
+  const api = fakeApi({ ...TWO_TOOL_PRINTER, gcode: { commands: { ...TWO_TOOL_PRINTER.gcode.commands, LOAD_FILAMENT: {} } } })
+  const { panel } = panelInPage(api)
+  clickLoad(panel, 0, CMD_CLICK)
+  assert.deepEqual(api.sentScripts, ['LOAD_FILAMENT'])
+  assert.equal(nodesWithRole(draw(panel), 'dialog').length, 0)
+})
+
+test('the panel stops watching the keys when it goes', () => {
+  const { panel, listeners } = panelInPage(fakeApi(U1_TWO_SPOOLS_IN))
+  stopWatchingPickKeys(panel)
+  assert.deepEqual(Object.keys(listeners), [])
 })

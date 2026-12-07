@@ -4,8 +4,8 @@
 
 import { addSpoolFromTag } from './add-spool.mjs'
 import { lucideIcon } from './icons.mjs'
-import { spoolIdOf, toolActionsOf } from '../core/spool-integrations.mjs'
-import { knownSpool, refreshSpoolList } from './spools.mjs'
+import { toolActionsOf } from '../core/spool-integrations.mjs'
+import { refreshSpoolList, toolSpool } from './spools.mjs'
 import { LIST_ITEM_STYLE, OVERLAY_EDGES, dividerColour, themeClass, tileApi } from './widgets.mjs'
 
 // The menu keeps this far from the window's edge and this far from its button.
@@ -47,7 +47,7 @@ export function tagMenu (createElement, panel, setup) {
   const tool = openMenuTool(panel, setup)
   if (!tool) return createElement()
   const printer = tileApi(panel).printer
-  const spool = knownSpool(panel, spoolIdOf(setup.integrations, printer, tool))
+  const spool = toolSpool(panel, setup.integrations, tool)
   const items = toolActionsOf(setup.integrations, printer).map(action => tagMenuItem(createElement, panel, tool, action, spool ? action.offWhenSpoolIsKnown : null))
   return createElement('div', [
     createElement('div', { style: { ...OVERLAY_EDGES, zIndex: 100 }, on: { click: () => closeTagMenu(panel), wheel: () => closeTagMenu(panel), touchmove: () => closeTagMenu(panel) } }),

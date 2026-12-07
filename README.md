@@ -11,8 +11,9 @@ changer. It needs the Bespok3d Fluidd or Mainsail plugin, which loads it.
 
 - `spools-and-tools`: one card per tool, with the attached tool marked, Attach, Detach, Load and
   Unload, the spool on each tool and what is left on it. It works on the Snapmaker U1 and on any
-  Klipper tool changer, and uses Spoolman when the UI has it. The AFC panel
-  both UIs carry stays exactly as it is.
+  Klipper tool changer, and uses Spoolman when the UI has it. The print screen maps a print's
+  tools to the tools of the printer, and on the Snapmaker U1 a print started from Fluidd, Mainsail
+  or the slicer loads its filament itself. It cannot be installed with afc-lite.
 
 What the panel shows and does: [spools-and-tools/doc/README.md](spools-and-tools/doc/README.md).
 
