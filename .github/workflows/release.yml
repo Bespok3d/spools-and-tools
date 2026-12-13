@@ -32,7 +32,7 @@ jobs:
       actions: read
       contents: write   # create releases + commit index.json on this repo
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0   # full history so the index.json push can rebase on a concurrent update
 
@@ -44,7 +44,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
@@ -53,7 +53,7 @@ jobs:
         run: npm ci && npm run build
 
       - id: release
-        uses: Bespok3d/b3-builder@a16d46f587d7ee29c87a0b4a2616eb9f69fb75b9 # v0.1.0
+        uses: Bespok3d/b3-builder@3109bfa4dbded003ec4f7bb47846df6125f0027d # v0.2.0
         with:
           managed-release: 'true'
           release-tag: ${{ inputs.prospective-tag }}
@@ -83,7 +83,7 @@ jobs:
           # secret every repo inherits when the repos go public. See b3-builder README (secrets model).
           main-index-token: ${{ secrets.MAIN_INDEX_TOKEN }}
 
-      - uses: Bespok3d/main-index/.github/actions/register-atoms@64c6058ae74e81a1eb3c29248369918a7dbec647
+      - uses: Bespok3d/main-index/.github/actions/register-atoms@88ba59992e366fa37388372b80ffd83475ef2e26
         if: ${{ steps.release.outputs.publish == 'true' && steps.release.outputs.release-kind != 'live' }}
         with:
           atoms-dir: dist/registration

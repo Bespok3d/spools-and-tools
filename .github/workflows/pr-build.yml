@@ -37,9 +37,9 @@ jobs:
     permissions:
       contents: read  # checkout only: no release, no index commit, no comment (see pr-build-comment.yml)
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
@@ -47,7 +47,7 @@ jobs:
       - name: Build the plugin into build/
         run: npm ci && npm run build
 
-      - uses: Bespok3d/b3-builder@a16d46f587d7ee29c87a0b4a2616eb9f69fb75b9 # v0.1.0
+      - uses: Bespok3d/b3-builder@3109bfa4dbded003ec4f7bb47846df6125f0027d # v0.2.0
         with:
           unit: repo
           source: build
@@ -62,7 +62,7 @@ jobs:
           list-publisher: 'PLACEHOLDER'
           list-ref-name: 'Spools and Tools'
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: b3-packages-${{ github.event.repository.name }}
           path: |
@@ -83,7 +83,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: printf '%s' "$PR_NUMBER" > "$RUNNER_TEMP/pr-number.txt"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'pull_request'
         with:
           name: pr-number
