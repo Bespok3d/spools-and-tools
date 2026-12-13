@@ -73,8 +73,10 @@ jobs:
           atom-repo: ${{ github.repository }}
           # This repo requires a service a plugin in ANOTHER repo provides, so the build reads the org
           # index to learn which plugin id that is. Without it the requirement has no id to resolve to
-          # and the build stops rather than publishing a name no registry can serve.
-          provider-indexes: https://raw.githubusercontent.com/Bespok3d/main-index/main/index.json
+          # and the build stops rather than publishing a name no registry can serve. A prerelease or a
+          # draft is registered into the staging index, so it resolves against that index; a live
+          # release resolves against the live one.
+          provider-indexes: https://raw.githubusercontent.com/Bespok3d/main-index/${{ github.event_name == 'workflow_dispatch' && inputs.release-kind != 'live' && 'dev' || 'main' }}/index.json
           list-name: 'Spools and Tools'
           list-publisher: '679939555819fb5f6423dc68c4388e76bfa9b4e0'
           list-ref-name: 'Spools and Tools'
